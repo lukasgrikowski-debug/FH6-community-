@@ -2,12 +2,11 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
   <path android:pathData="M0,0H108V108H0Z">
     <aapt:attr name="android:fillColor">
-      <gradient android:type="linear" android:startX="108" android:startY="0" android:endX="10" android:endY="100">
+      <gradient android:type="linear" android:startX="108.0" android:startY="0.0" android:endX="0.0" android:endY="108.0">
         <item android:offset="0.0" android:color="#A24BFF"/>
-        <item android:offset="0.5" android:color="#7A1FFF"/>
-        <item android:offset="1.0" android:color="#3A0F8E"/>
+        <item android:offset="0.5" android:color="#6A18E0"/>
+        <item android:offset="1.0" android:color="#1B0A52"/>
       </gradient>
     </aapt:attr>
   </path>
-  <path android:fillColor="#0C0424" android:pathData="M0,22L108,58V108H0Z"/>
 </vector>
