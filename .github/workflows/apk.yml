@@ -1,0 +1,29 @@
+name: Test-App (APK) bauen
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/fh6-test.jks
+          key: fh6-test-key-v1
+      - name: Bauen
+        run: bash android/build.sh ~/fh6-test.jks ${{ github.run_number }} 2>&1 | tee build.log
+        shell: bash
+      - name: Als Download bereitstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "test-${{ github.run_number }}" android/out/FH6-Community.apk build.log --prerelease --title "Test-App ${{ github.run_number }}" --notes "Testversion für Android 8 oder neuer. Alles bleibt auf deinem Gerät."
+      - name: Fehlerprotokoll sichern
+        if: failure()
+        run: |
+          git checkout --orphan apk-log && git rm -rqf . && git add -f build.log
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "Fehlerprotokoll" && git push -f origin apk-log
