@@ -2,7 +2,7 @@ name: Test-App (APK) bauen
 on:
   push:
     branches: [main]
-    paths: ['android/**', '*.html', '*.js', 'app.css', '.github/workflows/apk.yml']
+    paths: ['android/**', '*.html', '*.js', 'js/**', 'app.css', '.github/workflows/apk.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -21,7 +21,7 @@ jobs:
       - name: Als Download bereitstellen
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "test-${{ github.run_number }}" android/out/FH6-Community.apk build.log --latest --title "Test-App ${{ github.run_number }}" --notes "Testversion für Android 8 oder neuer. Name und Profil liegen auf dem Server, Posts und Chats nur auf deinem Gerät."
+        run: gh release create "test-${{ github.run_number }}" android/out/FH6-Community.apk build.log --latest --title "Test-App ${{ github.run_number }}" --notes "Testversion für Android 8 oder neuer. Profil, Posts und Chats liegen auf dem Server."
       - name: Fehlerprotokoll sichern
         if: failure()
         run: |

@@ -25,6 +25,8 @@ public class MainActivity extends Activity {
   private static final String HOST = "app.fh6community.invalid";
   private static final String SERVER = "goqatddksjrfcwadyoft.supabase.co";
   private static final int PICK = 1;
+  /** Schließt ein offenes Fenster der Seite und meldet, ob es eins gab. */
+  private static final String CLOSE_SHEET = "(function(){try{if(typeof sheet=='string'&&sheet){sheet='';drawSheet();return true}}catch(e){}return false})()";
   private FrameLayout root;
   private WebView web;
   private View full;
@@ -53,7 +55,7 @@ public class MainActivity extends Activity {
         if (!"https".equals(scheme) && !"http".equals(scheme)) return null;
         if ("https".equals(scheme) && SERVER.equals(u.getHost())) return null; // einzige erlaubte Verbindung
         String path = u.getPath();
-        if (HOST.equals(u.getHost()) && ("/index.html".equals(path) || "/datenschutz.html".equals(path) || "/impressum.html".equals(path) || "/".equals(path))) {
+        if (HOST.equals(u.getHost()) && ("/index.html".equals(path) || "/datenschutz.html".equals(path) || "/impressum.html".equals(path) || "/regeln.html".equals(path) || "/".equals(path))) {
           try { return new WebResourceResponse("text/html", "utf-8", getAssets().open("/".equals(path) ? "index.html" : path.substring(1))); }
           catch (IOException e) { /* unten leer antworten */ }
         }
@@ -127,7 +129,13 @@ public class MainActivity extends Activity {
   }
 
   @Override public void onBackPressed() {
-    if (full != null) closeFull(); else if (web.canGoBack()) web.goBack(); else moveTaskToBack(true);
+    if (full != null) { closeFull(); return; }
+    web.evaluateJavascript(CLOSE_SHEET, new ValueCallback<String>() {
+      @Override public void onReceiveValue(String closed) {
+        if ("true".equals(closed)) return;
+        if (web.canGoBack()) web.goBack(); else moveTaskToBack(true);
+      }
+    });
   }
   @Override protected void onPause() { super.onPause(); web.onPause(); }
   @Override protected void onResume() { super.onResume(); web.onResume(); }

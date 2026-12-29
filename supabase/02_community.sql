@@ -153,7 +153,7 @@ do $$ declare f text; begin
 
 -- Dateien: nicht öffentlich, höchstens 50 MB, jeder schreibt nur in seinen eigenen Ordner.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-select b, b, false, 52428800, array['image/jpeg','image/png','image/webp','image/gif','image/avif','image/heic','image/heif','video/mp4','video/webm','video/quicktime','video/x-matroska','video/3gpp'] from unnest(array['posts','chat']) b
+select b, b, false, 52428800, array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime','video/x-matroska','video/3gpp'] from unnest(array['posts','chat']) b
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 drop policy if exists "fh6 hochladen" on storage.objects;
 drop policy if exists "fh6 ansehen" on storage.objects;

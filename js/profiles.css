@@ -1,0 +1,5 @@
+.pf-head{margin-bottom:14px}.pf-head .seg{flex:1}.pf-head .seg button{flex:1;padding:8px 10px}
+#pf-list .prow{content-visibility:auto;contain-intrinsic-size:auto 78px}
+.pf-btns{display:flex;gap:8px}.pf-btns button{flex:1;padding:12px;font-weight:700}
+.pf-hint{margin:10px 0 0;text-align:center;font-size:13px;opacity:.75}
+.pf-rep{display:block;margin:18px auto 4px;font-size:13px;opacity:.8}

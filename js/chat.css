@@ -1,0 +1,10 @@
+.msgs .line{width:100%;animation:none}.line.them{flex-direction:row}
+.them .msg{background:color-mix(in srgb,var(--fg) 12%,transparent);color:var(--fg)}
+.msg>span{white-space:pre-wrap}.msg img[data-src],.msg video[data-src]{width:180px;height:120px;max-width:100%;background:#0003}
+.line .msg img,.line .msg video{max-height:46vh}.line.wait .msg{opacity:.6}
+.msg .row{margin-top:6px}.msg .row button{padding:5px 11px;font-size:13px}
+.cname{background:none;border:0;border-radius:0;padding:0;box-shadow:none;text-align:left;flex:none}.msg .cname{display:block;padding:2px 0 4px;max-width:100%}.cface{line-height:0}
+.cmeta{display:flex;flex-direction:column;align-items:center;flex:none}.cmeta button{background:none;border:0;box-shadow:none;padding:4px 12px;line-height:20px;opacity:.7}
+.chead{flex:none}.msgs>.none{align-self:center;margin:auto}
+.cglob{display:grid;place-items:center;color:#fff}.cglob svg{width:24px;height:24px;fill:currentColor}
+.cquote{max-height:90px;overflow:auto;overflow-wrap:anywhere;opacity:.8}
