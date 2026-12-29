@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="de.fh6community.app">
-  <!-- Keine Berechtigungen: Die Test-App arbeitet komplett ohne Internet. -->
+  <!-- Nur Internet, für Konto und Profil. -->
+  <uses-permission android:name="android.permission.INTERNET"/>
   <application android:label="FH6 Community" android:icon="@mipmap/ic_launcher" android:theme="@style/App"
-      android:allowBackup="false" android:hardwareAccelerated="true">
+      android:allowBackup="false" android:usesCleartextTraffic="false" android:hardwareAccelerated="true">
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
         android:windowSoftInputMode="adjustResize"
         android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density">

@@ -23,6 +23,7 @@ import java.util.ArrayList;
 /** Zeigt die mitgelieferte Seite an. Alles andere öffnet sich im normalen Browser. */
 public class MainActivity extends Activity {
   private static final String HOST = "app.fh6community.invalid";
+  private static final String SERVER = "xlkllzymgrqlmdhtnpar.supabase.co";
   private static final int PICK = 1;
   private FrameLayout root;
   private WebView web;
@@ -50,8 +51,10 @@ public class MainActivity extends Activity {
         Uri u = r.getUrl();
         String scheme = u.getScheme();
         if (!"https".equals(scheme) && !"http".equals(scheme)) return null;
-        if (HOST.equals(u.getHost()) && "/index.html".equals(u.getPath())) {
-          try { return new WebResourceResponse("text/html", "utf-8", getAssets().open("index.html")); }
+        if ("https".equals(scheme) && SERVER.equals(u.getHost())) return null; // einzige erlaubte Verbindung
+        String path = u.getPath();
+        if (HOST.equals(u.getHost()) && ("/index.html".equals(path) || "/datenschutz.html".equals(path) || "/impressum.html".equals(path) || "/".equals(path))) {
+          try { return new WebResourceResponse("text/html", "utf-8", getAssets().open("/".equals(path) ? "index.html" : path.substring(1))); }
           catch (IOException e) { /* unten leer antworten */ }
         }
         return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
@@ -124,7 +127,7 @@ public class MainActivity extends Activity {
   }
 
   @Override public void onBackPressed() {
-    if (full != null) closeFull(); else moveTaskToBack(true);
+    if (full != null) closeFull(); else if (web.canGoBack()) web.goBack(); else moveTaskToBack(true);
   }
   @Override protected void onPause() { super.onPause(); web.onPause(); }
   @Override protected void onResume() { super.onResume(); web.onResume(); }
