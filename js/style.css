@@ -45,3 +45,6 @@ main.pf-feed{margin-top:54px;height:calc(100% - 54px)}
 .pf-one{grid-template-columns:1fr}.pf-one .cur{padding:9px 0 7px;margin-bottom:-1px;font-size:13px;line-height:18px;text-align:center;border-bottom:3px solid var(--ac)}
 /* gleiche Höhen wie im eigenen Profil, wo Knöpfe stehen */
 .nm{min-height:32px}.sub{min-height:26px}.stats>span{border:1px solid transparent}
+.adm-b{display:block;margin:10px auto 0;padding:6px 14px;font-size:11px;opacity:.55;background:none;border:0;box-shadow:none;color:inherit}
+.sheet:has(>.adm){max-height:86%}.adm h3{margin:18px 0 10px}.adm>h3:first-child{margin:-34px 4px 20px 56px}.adm-go{width:100%;margin-top:12px}.adm-s{gap:4px}.adm-s span{font-size:12px;text-align:center}
+.adm-r{padding:14px;margin:0 0 10px}.adm-r img,.adm-r video{display:block;max-width:100%;max-height:200px;border-radius:12px;margin:0 0 10px}.adm-r small{display:block;opacity:.7}.adm-r p{overflow-wrap:anywhere;margin:8px 0}.adm-r .row{margin-top:10px}

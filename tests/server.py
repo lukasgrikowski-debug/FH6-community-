@@ -117,7 +117,7 @@ class Fake:
             self._pg(f"{BIN}/pg_ctl -D {self.dir}/db -l {self.dir}/log -o \"-k {self.dir} -c listen_addresses='' -c fsync=off\" -w start")
             self.db = Pg(f'host={self.dir} user=postgres dbname=postgres')
             self.db.run(stub())
-            for f in ('schema.sql', '02_community.sql'): self.db.run((ROOT / 'supabase' / f).read_text('utf-8'))
+            for f in ('schema.sql', '02_community.sql', '03_admin.sql'): self.db.run((ROOT / 'supabase' / f).read_text('utf-8'))
         except BaseException:
             self.close(); raise
 

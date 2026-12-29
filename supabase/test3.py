@@ -1,0 +1,19 @@
+"""Prüft 03_admin.sql: nur das Admin-Konto mit Passwort kommt hinein."""
+from test2 import q,STUB,H,su,P,D
+q(STUB);[q((H/f).read_text(),'default') for f in ('schema.sql','02_community.sql')];U={n:f'00000000-0000-0000-0000-00000000000{n}' for n in 'abc'};bad=0;sql=(H/'03_admin.sql').read_text()
+def ok(n,o,w):
+    global bad;g=w in o if w else o=='';bad+=not g;print('ok    ' if g else 'FEHLER',n,'' if g else '-> '+o[:300])
+def t(n,who,s,w): ok(n,q((f"set role authenticated;set t.uid='{U[who]}';" if who else 'set role anon;')+s),w)
+ok('ohne Konto',q(sql),'NICHT GEFUNDEN')
+for n,x in U.items(): q(f"insert into auth.users values('{x}');insert into public.profiles(id,username,age_ok,privacy_ok,created_at) values('{x}','{'Lukas_H2r' if n=='a' else 'User_'+n}',true,true,now()-interval '2 days')")
+ok('einspielen',q(sql),'ADMIN FERTIG');ok('nochmal',q(sql),'ADMIN FERTIG');a,b,c=U.values()
+q(f"set t.uid='{b}';insert into public.posts(author,kind,media,thumb) values('{b}','shot',array['{b}/1.jpg'],'{b}/t.jpg');insert into public.messages(author,body) values('{b}','böse');insert into storage.objects(bucket_id,name,metadata) values('posts','{b}/1.jpg','{{\"size\":500}}')");p=q('select id from public.posts');m=q('select id from public.messages')
+for k,i in (('post',p),('message',m),('profile',b)): t('melden '+k,'c',f"insert into public.reports(kind,target) values('{k}','{i}')",'')
+t('Status Admin neu','a','select public.admin_state()','new');t('Status andere','b','select public.admin_state() is null','t');t('Fremder kommt nicht rein','b',"select public.admin_panel('geheim123')",'"no"');t('ohne Anmeldung','',"select public.admin_panel('x')",'42501');t('Tabelle gesperrt','a','select * from public.admins','42501');t('Prüfung nicht direkt','a',"select public.admin_check('x')",'42501')
+t('zu kurz','a',"select public.admin_panel('kurz')",'short');t('festlegen','a',"select public.admin_panel('geheim123')",'"ok"');ok('nicht im Klartext',q("select hash like '$2a$10$%' from public.admins"),'t')
+t('Mitglieder','a',"select jsonb_array_length(x->'new')||' '||(x->>'people')||' '||(x->>'bytes')||' '||jsonb_array_length(x->'reports') from public.admin_panel('geheim123') x",'3 3 500 3');t('Status Admin','a','select public.admin_state()','pw')
+t('Fremder mit richtigem Passwort','b',"select public.admin_panel('geheim123')",'"no"');t('Fremder löscht nicht','b',f"select public.admin_solve('geheim123','post','{p}',true)",'"no"');ok('Post noch da',q('select count(*) from public.posts'),'1');t('fremde Datei löschen','c',"with x as (delete from storage.objects returning 1) select count(*) from x",'0')
+t('Post löschen','a',f"select public.admin_solve('geheim123','post','{p}',true)",f'{b}/1.jpg');t('Datei löschen','a',"with x as (delete from storage.objects returning 1) select count(*) from x",'1');t('Nachricht in Ordnung','a',f"select public.admin_solve('geheim123','message','{m}',false)",'"ok"');ok('Nachricht bleibt, Meldungen weg',q("select (select count(*) from public.messages)||' '||(select count(*) from public.reports)||' '||(select count(*) from public.posts)"),'1 1 0')
+for i in range(4): t('falsch','a',"select public.admin_panel('falsch123')",'wrong')
+t('gesperrt','a',"select public.admin_panel('falsch123')",'locked');t('auch richtig gesperrt','a',"select public.admin_panel('geheim123')",'locked');t('Dateien wieder zu','a','select public.admin_open()','f');q("update public.admins set locked_until=now()-interval '1 second'");t('danach wieder offen','a',"select public.admin_panel('geheim123')->>'state'",'ok');ok('Einspielen behält Passwort',q(sql+"select 'x'||(hash is not null) from public.admins"),'xtrue');t('Admin löscht Konto','a','select public.delete_my_account()','')
+print('ALLES OK' if not bad else f'{bad} FEHLER');su(f"{P}/pg_ctl -D {D}/db stop -m immediate")

@@ -28,3 +28,6 @@ Alles aus dem Netz mit `esc()` ausgeben, Profilbilder nur über `okPic()`. IDs n
 
 ## Fremdes Profil
 `Cloud.visit` ist das offene Profil oder null, `Cloud.loadProfile(id)` lädt es über die Serverfunktion `load_profile`, `Cloud.leaveProfile()` schließt es, `Cloud.onvisit` wird nach jedem Laden gerufen. Posts immer mit `post_find(id)` suchen, das findet auch Posts, die nur im Profil stehen. `Cloud.why` enthält den Fehlertext, wenn der Feed nicht lädt. `banner` steht nur in `load_profile`, nicht im Feed.
+
+## Admin
+`js/admin.js` und `supabase/03_admin.sql`. Konto und Passwort werden bei jedem Aufruf auf dem Server geprüft. Nie ein Passwort in dieses Repo schreiben. Tests: `supabase/test3.py`, `tests/admin.py`.
