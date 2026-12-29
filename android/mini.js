@@ -1,6 +1,6 @@
 // Kleiner Supabase-Zugang nur für die App: ohne fremde Bibliothek, nur was auth.js braucht.
 window.supabase={createClient(url,key){
-  const K='fh6-session',read=()=>{try{return JSON.parse(localStorage.getItem(K))}catch(e){return null}},write=s=>{if(s)localStorage.setItem(K,JSON.stringify(s));else localStorage.removeItem(K)};
+  const K='fh6-session-'+new URL(url).hostname.split('.')[0],read=()=>{try{return JSON.parse(localStorage.getItem(K))}catch(e){return null}},write=s=>{if(s)localStorage.setItem(K,JSON.stringify(s));else localStorage.removeItem(K)};
   async function call(path,{method='GET',body,token,prefer}={}){
     try{const h={apikey:key};if(body)h['Content-Type']='application/json';if(token)h.Authorization='Bearer '+token;if(prefer)h.Prefer=prefer;
       const r=await fetch(url+path,{method,headers:h,body:body&&JSON.stringify(body)}),t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch(e){}

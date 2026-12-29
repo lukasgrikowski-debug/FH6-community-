@@ -23,7 +23,7 @@ import java.util.ArrayList;
 /** Zeigt die mitgelieferte Seite an. Alles andere öffnet sich im normalen Browser. */
 public class MainActivity extends Activity {
   private static final String HOST = "app.fh6community.invalid";
-  private static final String SERVER = "xlkllzymgrqlmdhtnpar.supabase.co";
+  private static final String SERVER = "goqatddksjrfcwadyoft.supabase.co";
   private static final int PICK = 1;
   private FrameLayout root;
   private WebView web;

@@ -29,7 +29,7 @@ const Account=(()=>{
 
   async function enter(fresh){const {data,error}=await db.from('profiles').select('username,bio,status,car,frame').eq('id',uid).maybeSingle();
     if(error&&APP&&S.uid==uid)return open_();if(error)return APP?retry(problem(error)):login(x('err'));if(!data)return choose();
-    if(S.uid&&S.uid!=uid){await wipe();location.reload();return}
+    if(S.uid&&S.uid!=uid&&!(APP&&fresh)){await wipe();location.reload();return}
     S.uid=uid;S.name=data.username;if(!fresh){FIELDS.forEach(k=>S[k]=data[k]);sent=snap()}save();open_()}
 
   const retry=m=>{show(`<h1>FH6 Community</h1><p class="bad">${m}</p><button class="pri" id="rt">OK</button>`);$('rt').onclick=()=>enter()};
