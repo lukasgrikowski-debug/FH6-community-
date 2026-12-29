@@ -5,7 +5,7 @@ cd "$(dirname "$0")"; KEY=$1; VER=$2
 BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | grep -v -- -rc | sort -V | tail -1)
 for v in 35 34 36; do J="$ANDROID_HOME/platforms/android-$v/android.jar"; [ -f "$J" ] && break; done
 echo "Werkzeuge: $BT, Plattform: $J"
-python3 assets.py
+python3 assets.py "$VER"
 rm -rf out; mkdir -p out/classes out/gen
 "$BT/aapt2" compile --dir res -o out/res.zip
 "$BT/aapt2" link -o out/app.apk -I "$J" --manifest AndroidManifest.xml -A assets --java out/gen \

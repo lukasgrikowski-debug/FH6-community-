@@ -17,7 +17,7 @@ const Account=(()=>{
   function login(msg){show(`<h1>FH6 Community</h1>${ready?`<button class="pri" id="gl">${x('login')}</button>`:`<p>${x('setup')}</p>`}<p id="hint" class="bad" role="status">${msg||''}</p>`);
     if(ready)$('gl').onclick=async()=>{const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,scopes:'openid email'}});if(error)login(x('err'))}}
 
-  function choose(){show(`<h1>${x('pick')}</h1><input id="un" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="${x('pick')}" aria-describedby="hint"><p id="hint" role="status">${x('rule')}</p><label class="ck"><input type="checkbox" id="c1"><span>${x('age')}</span></label><label class="ck"><input type="checkbox" id="c2"><span>${x('priv')}</span></label><button class="pri" id="ug" disabled>${x('go')}</button>${APP?`<p style="font-size:12px;opacity:.75;margin:12px 0 0">${x('dev')}</p>`:''}`);if(S.name!='Fahrer')$('un').value=S.name;
+  function choose(){show(`<h1>${x('pick')}</h1><input id="un" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="${x('pick')}" aria-describedby="hint"><p id="hint" role="status">${x('rule')}</p><label class="ck"><input type="checkbox" id="c1"><span>${x('age')}</span></label><label class="ck"><input type="checkbox" id="c2"><span>${x('priv')}</span></label><button class="pri" id="ug" disabled>${x('go')}</button>${APP?`<p style="font-size:12px;opacity:.75;margin:12px 0 0">${x('dev')}<br>Version ${FH_APP}</p>`:''}`);if(S.name!='Fahrer')$('un').value=S.name;
     let free=false,run=0;const hint=(t,c)=>{$('hint').textContent=t;$('hint').className=c||''},gate_=()=>$('ug').disabled=!(free&&$('c1').checked&&$('c2').checked);
     $('c1').onchange=$('c2').onchange=gate_;
     $('un').oninput=()=>{const v=$('un').value,n=++run;free=false;gate_();if(!NAME.test(v))return hint(x('rule'));if(!uid){free=true;hint('');return gate_()}clearTimeout(timer);timer=setTimeout(async()=>{const t=await taken(v);if(n!=run)return;if(t===null)return hint(x('err'),'bad');free=!t;hint(x(t?'taken':'free'),t?'bad':'ok');gate_()},350)};
@@ -42,7 +42,7 @@ const Account=(()=>{
   return {
     async rename(v){v=v.trim();if(v==S.name)return true;if(!NAME.test(v)){toast(x('rule'));return false}
       const {data,error}=await db.from('profiles').update({username:v}).eq('id',uid).select('username');if(error||!data.length){toast(problem(error));return false}S.name=v;save();return true},
-    card:()=>`<div class="g card acc"><b>${x('acc')}</b><p>${esc(S.name)}</p>${APP?`<p style="font-size:13px;opacity:.75">${x('dev')}</p>`:''}<div class="row">${APP?'':`<button data-a="acc" data-i="out">${x('out')}</button>`}<button data-a="acc" data-i="del">${x('del')}</button></div>${legal()}</div>`,
+    card:()=>`<div class="g card acc"><b>${x('acc')}</b><p>${esc(S.name)}</p>${APP?`<p style="font-size:13px;opacity:.75">${x('dev')}</p>`:''}<div class="row">${APP?'':`<button data-a="acc" data-i="out">${x('out')}</button>`}<button data-a="acc" data-i="del">${x('del')}</button></div>${legal()}${APP?`<p style="font-size:12px;opacity:.6;text-align:center;margin:10px 0 0">Version ${FH_APP}</p>`:''}</div>`,
     async act(what,b){if(what=='out'){await sync();await db.auth.signOut();location.reload();return}
       if(!b.dataset.sure){b.dataset.sure=1;b.textContent=x('sure');return}
       const {error}=await db.rpc('delete_my_account');if(error)return toast(x('err'));uid=null;await db.auth.signOut({scope:'local'}).catch(()=>{});await wipe();location.reload()},

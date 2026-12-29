@@ -1,9 +1,10 @@
 """Baut die Seite für die App aus den Dateien der Website zusammen."""
-import re,shutil,pathlib
+import re,shutil,pathlib,sys
+VER=sys.argv[1] if len(sys.argv)>1 else '0'
 R=pathlib.Path(__file__).resolve().parent.parent;A=R/'android/assets';A.mkdir(exist_ok=True)
 t=lambda p:(R/p).read_text('utf-8')
 url=re.search(r"SUPABASE_URL = '([^']+)'",t('config.js')).group(1);site="'https://lukasgrikowski-debug.github.io/FH6-community-/'"
-shim="if(!screen.orientation||!screen.orientation.unlock){try{Object.defineProperty(screen,'orientation',{value:{lock:async()=>{},unlock(){}},configurable:true})}catch(e){}}\nconst FH_APP=true;"
+shim="if(!screen.orientation||!screen.orientation.unlock){try{Object.defineProperty(screen,'orientation',{value:{lock:async()=>{},unlock(){}},configurable:true})}catch(e){}}\nconst FH_APP='0."+VER+"';"
 h=t('index.html')
 h=re.sub(r'content="default-src[^"]*"',f'''content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src blob:; connect-src {url}; base-uri 'none'; form-action 'none'"''',h)
 h=h.replace('<link rel="stylesheet" href="app.css">','<style>'+t('app.css')+'</style>')
