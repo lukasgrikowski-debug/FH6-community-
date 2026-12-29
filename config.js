@@ -1,0 +1,5 @@
+// Beides steht in Supabase unter "Project Settings > API".
+// Der "anon"/"publishable" Schlüssel darf öffentlich sein, die Regeln in supabase/schema.sql schützen die Daten.
+// NIEMALS den "service_role"/"secret" Schlüssel oder das Google-Secret hier eintragen!
+const SUPABASE_URL = '';
+const SUPABASE_KEY = '';
