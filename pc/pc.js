@@ -11,5 +11,7 @@ document.addEventListener('click',e=>{
 },true);
 document.addEventListener('pointerover',e=>{const p=e.target.closest&&e.target.closest('.post'),q=p&&p.querySelector('.pics');if(!q||q.children.length<2||q.parentNode.querySelector('.pc-go'))return;
   for(const [x,s] of [[-1,'‹'],[1,'›']]){const b=document.createElement('button');b.className='pc-go '+(x<0?'l':'r');b.dataset.d=x;b.textContent=s;b.setAttribute('aria-label',x<0?'Voriges Bild':'Nächstes Bild');q.parentNode.append(b)}});
+// Chat im Breitbild: Liste und Verlauf nebeneinander.
+const base=chat;chat=()=>{const r=room;room='';const l=base();room=r;return `<div class="pc-list">${l.replaceAll(`data-i="${esc(r)}"`,m=>r?m+' aria-current="true"':m)}</div>${r?base():`<div class="pc-empty">${S.lang=='de'?'Wähle links einen Chat aus.':'Pick a chat on the left.'}</div>`}`};
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!d.open&&!document.fullscreenElement&&!($('gate').firstChild&&!$('gate').hidden))appBack()});
 })();
