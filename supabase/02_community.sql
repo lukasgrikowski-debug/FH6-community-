@@ -4,6 +4,10 @@
 alter table public.profiles add column if not exists avatar text not null default ''
   check (char_length(avatar) <= 40000 and avatar ~ '^(data:image/jpeg;base64,[A-Za-z0-9+/=]+)?$');
 grant select (avatar), update (avatar) on public.profiles to authenticated;
+-- Titelbild fürs Profil. Kommt nur über load_profile, sonst würde der Feed riesig.
+alter table public.profiles add column if not exists banner text not null default ''
+  check (char_length(banner) <= 400000 and banner ~ '^(data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+)?$');
+grant select (banner), update (banner) on public.profiles to authenticated;
 
 create or replace function public.week_now() returns int language sql stable set search_path = '' as
 $$ select floor(extract(epoch from now() - timestamptz '2026-01-05 00:00+00') / 604800)::int $$;
@@ -104,8 +108,19 @@ create policy "eigene anlegen" on public.messages for insert to authenticated wi
 create policy "eigene anlegen" on public.reports for insert to authenticated with check (who = (select auth.uid()));
 
 -- Lesen läuft nur über diese Funktionen. Sie geben Zahlen heraus, aber nie, wer wie abgestimmt hat.
-create or replace function public.person(p public.profiles) returns jsonb language sql stable set search_path = '' as
-$$ select jsonb_build_object('id', p.id, 'username', p.username, 'bio', p.bio, 'status', p.status, 'car', p.car, 'frame', p.frame, 'avatar', p.avatar) $$;
+-- person() absichtlich ohne "set search_path": Nur so setzt Postgres sie direkt in die Abfrage ein und liest nicht für jede Person das große Titelbild mit.
+create or replace function public.person(p public.profiles) returns jsonb language sql stable as
+$$ select pg_catalog.jsonb_build_object('id', p.id, 'username', p.username, 'bio', p.bio, 'status', p.status, 'car', p.car, 'frame', p.frame, 'avatar', p.avatar) $$;
+
+-- Das Format eines Posts, gemeinsam für load_feed und load_profile. Nur für diese beiden, für Nutzer gesperrt.
+-- liked, fav, re, vote und sup gelten immer für den, der gerade fragt.
+create or replace function public.posts_json(ids uuid[]) returns jsonb language sql stable set search_path = '' as $$
+  select coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'author', p.author, 'kind', p.kind, 'text', p.caption, 'comp', p.comp, 'cat', p.cat, 'week', p.week, 'media', p.media, 'thumb', p.thumb, 't', extract(epoch from p.created_at) * 1000,
+      'likes', (select count(*) from public.likes l where l.post = p.id), 'liked', exists (select 1 from public.likes l where l.post = p.id and l.who = (select auth.uid())),
+      'fav', exists (select 1 from public.saves l where l.post = p.id and l.who = (select auth.uid())), 're', exists (select 1 from public.reposts l where l.post = p.id and l.who = (select auth.uid())), 'res', (select count(*) from public.reposts l where l.post = p.id),
+      'cn', (select count(*) from public.comments c where c.post = p.id), 'vote', coalesce((select v.value from public.votes v where v.post = p.id and v.who = (select auth.uid())), 0), 'sup', exists (select 1 from public.supers s where s.post = p.id and s.who = (select auth.uid())),
+      'score', coalesce((select sum(v.value) * 10 from public.votes v where v.post = p.id), 0) + (select count(*) * 50 from public.supers s where s.post = p.id)) order by p.created_at desc) from public.posts p where p.id = any (ids)), '[]') $$;
+revoke all on function public.posts_json(uuid[]) from public, anon, authenticated;
 
 create or replace function public.load_feed() returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare me uuid := auth.uid(); r jsonb;
@@ -117,15 +132,27 @@ begin
       or exists (select 1 from public.likes l where l.post = p.id and l.who = me) or exists (select 1 from public.saves l where l.post = p.id and l.who = me) or exists (select 1 from public.reposts l where l.post = p.id and l.who = me))
     order by p.created_at desc limit 300)
   select jsonb_build_object(
-    'posts', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'author', p.author, 'kind', p.kind, 'text', p.caption, 'comp', p.comp, 'cat', p.cat, 'week', p.week, 'media', p.media, 'thumb', p.thumb, 't', extract(epoch from p.created_at) * 1000,
-      'likes', (select count(*) from public.likes l where l.post = p.id), 'liked', exists (select 1 from public.likes l where l.post = p.id and l.who = me),
-      'fav', exists (select 1 from public.saves l where l.post = p.id and l.who = me), 're', exists (select 1 from public.reposts l where l.post = p.id and l.who = me), 'res', (select count(*) from public.reposts l where l.post = p.id),
-      'cn', (select count(*) from public.comments c where c.post = p.id), 'vote', coalesce((select v.value from public.votes v where v.post = p.id and v.who = me), 0), 'sup', exists (select 1 from public.supers s where s.post = p.id and s.who = me),
-      'score', coalesce((select sum(v.value) * 10 from public.votes v where v.post = p.id), 0) + (select count(*) * 50 from public.supers s where s.post = p.id)) order by p.created_at desc) from pick p), '[]'),
+    'posts', public.posts_json(array(select id from pick)),
     'people', coalesce((select jsonb_agg(public.person(x)) from public.profiles x where x.id = me or x.id in (select author from pick) or x.id in (select target from public.follows where who = me) or x.id in (select who from public.follows where target = me)), '[]'),
     'follow', coalesce((select jsonb_agg(target) from public.follows where who = me), '[]'), 'followers', coalesce((select jsonb_agg(who) from public.follows where target = me), '[]'),
     'sup', exists (select 1 from public.supers where who = me and week = public.week_now()), 'week', public.week_now()) into r;
   return r; end $$;
+
+-- Profilseite einer Person. Nur Zahlen zum Folgen, keine Namen. Punkte wie total() in js/posts.js: Turnier-Posts dieser Woche.
+create or replace function public.load_profile(target uuid) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := auth.uid(); r jsonb;
+begin
+  if not exists (select 1 from public.profiles where id = me) then raise exception 'no profile' using errcode = '42501'; end if;
+  select public.person(x) || jsonb_build_object('banner', x.banner) into r from public.profiles x where x.id = load_profile.target;
+  if r is null then return null; end if;
+  return jsonb_build_object('person', r,
+    'posts', public.posts_json(array(select p.id from public.posts p where p.author = load_profile.target and (p.author = me or p.id::text not in (
+      select h.target from public.reports h where h.kind = 'post' and h.who = me union select h.target from public.reports h where h.kind = 'post' group by h.target having count(*) >= 5))
+      order by p.created_at desc limit 300)),
+    'follow', (select count(*) from public.follows f where f.who = load_profile.target), 'followers', (select count(*) from public.follows f where f.target = load_profile.target),
+    'likes', (select count(*) from public.likes l join public.posts p on p.id = l.post where p.author = load_profile.target),
+    'points', greatest(0, (select coalesce(sum(v.value) * 10, 0) from public.votes v join public.posts p on p.id = v.post where p.author = load_profile.target and p.comp and p.week = public.week_now())
+      + (select count(*) * 50 from public.supers s join public.posts p on p.id = s.post where p.author = load_profile.target and p.comp and p.week = public.week_now()))); end $$;
 
 create or replace function public.load_comments(p uuid) returns jsonb language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'text', c.body, 't', extract(epoch from c.created_at) * 1000, 'by', public.person(a)) order by c.created_at), '[]')
@@ -148,7 +175,7 @@ create or replace function public.load_notes() returns jsonb language sql stable
     ) u where who <> auth.uid() and at > now() - interval '30 days' order by at desc limit 50) n join public.profiles a on a.id = n.who $$;
 
 do $$ declare f text; begin
-  foreach f in array array['week_now()','can_vote(uuid)','friends(uuid)','chat_file(text)','own_files(text[])','person(public.profiles)','load_feed()','load_comments(uuid)','load_chat(uuid)','load_notes()'] loop
+  foreach f in array array['week_now()','can_vote(uuid)','friends(uuid)','chat_file(text)','own_files(text[])','person(public.profiles)','load_feed()','load_profile(uuid)','load_comments(uuid)','load_chat(uuid)','load_notes()'] loop
     execute 'revoke all on function public.' || f || ' from public, anon'; execute 'grant execute on function public.' || f || ' to authenticated'; end loop;
   execute 'revoke all on function public.slow_down() from public, anon, authenticated'; end $$;
 
@@ -159,7 +186,6 @@ on conflict (id) do update set public = false, file_size_limit = excluded.file_s
 drop policy if exists "fh6 hochladen" on storage.objects;
 drop policy if exists "fh6 ansehen" on storage.objects;
 drop policy if exists "fh6 löschen" on storage.objects;
-create policy "fh6 hochladen" on storage.objects for insert to authenticated with check (bucket_id in ('posts','chat') and split_part(name, '/', 1) = (select auth.uid())::text and exists (select 1 from public.profiles where id = (select auth.uid())));
 create policy "fh6 ansehen" on storage.objects for select to authenticated using (bucket_id = 'posts' or (bucket_id = 'chat' and (split_part(name, '/', 1) = (select auth.uid())::text or public.chat_file(name))));
 create policy "fh6 löschen" on storage.objects for delete to authenticated using (bucket_id in ('posts','chat') and split_part(name, '/', 1) = (select auth.uid())::text);
 
@@ -181,4 +207,8 @@ alter policy "eigene anlegen" on public.reports with check (who = (select auth.u
 create or replace function public.has_room() returns boolean language sql stable security definer set search_path = '' as
 $$ select coalesce(sum((metadata->>'size')::bigint), 0) < 900000000 and coalesce(sum((metadata->>'size')::bigint) filter (where split_part(name, '/', 1) = auth.uid()::text), 0) < 100000000 and count(*) filter (where split_part(name, '/', 1) = auth.uid()::text) < 300 from storage.objects where bucket_id in ('posts','chat') $$;
 revoke all on function public.has_room() from public, anon; grant execute on function public.has_room() to authenticated;
-alter policy "fh6 hochladen" on storage.objects with check (bucket_id in ('posts','chat') and split_part(name, '/', 1) = (select auth.uid())::text and exists (select 1 from public.profiles where id = (select auth.uid())) and (select public.has_room()));
+create policy "fh6 hochladen" on storage.objects for insert to authenticated with check (bucket_id in ('posts','chat') and split_part(name, '/', 1) = (select auth.uid())::text and exists (select 1 from public.profiles where id = (select auth.uid())) and (select public.has_room()));
+
+-- Die Schnittstelle soll die neuen Spalten und Funktionen sofort kennen.
+notify pgrst, 'reload schema';
+select case when to_regclass('public.follows') is not null and to_regprocedure('public.load_profile(uuid)') is not null then 'ALLES FERTIG' else 'FEHLT NOCH ETWAS' end as ergebnis;
