@@ -2,7 +2,7 @@ name: Test-App (APK) bauen
 on:
   push:
     branches: [main]
-    paths: ['android/**', '*.html', '*.js', 'js/**', 'app.css', '.github/workflows/apk.yml']
+    paths: ['android/**', 'pc/**', '*.html', '*.js', 'js/**', 'app.css', '.github/workflows/apk.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -18,10 +18,12 @@ jobs:
       - name: Bauen
         run: bash android/build.sh ~/fh6-test.jks ${{ github.run_number }} 2>&1 | tee build.log
         shell: bash
+      - name: PC-Datei bauen
+        run: python3 pc/build.py
       - name: Als Download bereitstellen
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "test-${{ github.run_number }}" android/out/FH6-Community.apk build.log --latest --title "Test-App ${{ github.run_number }}" --notes "Testversion für Android 8 oder neuer. Profil, Posts und Chats liegen auf dem Server."
+        run: gh release create "test-${{ github.run_number }}" android/out/FH6-Community.apk android/out/FH6-Community-PC.html build.log --latest --title "Test-App ${{ github.run_number }}" --notes "Testversion für Android 8 oder neuer. Profil, Posts und Chats liegen auf dem Server."
       - name: Fehlerprotokoll sichern
         if: failure()
         run: |
