@@ -44,8 +44,8 @@ with sync_playwright() as p,Fake() as fake:
     # Suche, Folgen, privater Chat
     def find(g,who):
         tab(g,'feed');g.fill('#se',who);g.wait_for_selector('.prow');g.wait_for_timeout(400);g.click(f'.prow:has-text("{who}")');g.wait_for_timeout(1000)
-    find(A,'Mika');A.click('.sheet [data-a=follow]');A.wait_for_timeout(700);shot(A,4);ok('Nachricht erst bei Gegenseitigkeit',fake.sql('select count(*) from follows').strip()=='1' and not A.query_selector('.sheet button:has-text("Nachricht")'));close(A);A.fill('#se','')
-    find(B,'Lukas');B.click('.sheet [data-a=follow]');ok('Freunde: Nachricht-Knopf',wait(B,"[...document.querySelectorAll('.sheet button')].some(x=>x.textContent.includes('Nachricht'))"));B.click('.sheet button:has-text("Nachricht")');B.wait_for_selector('#mt')
+    find(A,'Mika');A.click('#m [data-a=follow]');A.wait_for_timeout(700);shot(A,4);ok('Nachricht erst bei Gegenseitigkeit',fake.sql('select count(*) from follows').strip()=='1' and not A.query_selector('#m [data-a=profmsg]'));A.click('#pf-back');A.wait_for_timeout(700);A.fill('#se','')
+    find(B,'Lukas');B.click('#m [data-a=follow]');ok('Freunde: Nachricht-Knopf',wait(B,"document.querySelector('#m [data-a=profmsg]')"));B.click('#m [data-a=profmsg]');B.wait_for_selector('#mt')
     B.fill('#mt','geheim 123');B.press('#mt','Enter');B.wait_for_timeout(900);refresh(A);tab(A,'chat');ok('A sieht Mika als Freund','Mika' in A.inner_text('#m'),A.inner_text('#m'));A.click('[data-a=room]:has-text("Mika")');ok('private Nachricht kommt an',wait(A,"document.querySelector('.msgs').innerText.includes('geheim 123')"))
     A.fill('#mt','halb getippt');B.fill('#mt','noch eine');B.press('#mt','Enter');ok('neue Nachricht ohne Tippverlust',wait(A,"document.querySelector('.msgs').innerText.includes('noch eine')") and A.input_value('#mt')=='halb getippt')
     for g in (A,B,C): tab(g,'chat');g.click('[data-a=room]:has-text("Globaler Chat")');g.wait_for_selector('#mt')

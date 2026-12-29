@@ -34,19 +34,35 @@ const Account=(()=>{
 
   const retry=m=>{show(`<h1>FH6 Community</h1><p class="bad">${m}</p><button class="pri" id="rt">OK</button>`);$('rt').onclick=()=>enter()};
   function open_(){gate.hidden=true;gate.innerHTML='';
-    if(!started){started=true;startApp();setInterval(()=>{sync();syncPic()},2000)}else view()}
+    if(!started){started=true;startApp();setInterval(()=>{sync();syncImg('avatar');syncImg('banner')},2000)}else view()}
 
   let pause=0;
   async function sync(){if(!uid||snap()==sent||Date.now()<pause)return;const now=snap(),row=Object.fromEntries(FIELDS.map(k=>[k,S[k]||'']));sent=now;const {error}=await db.from('profiles').update(row).eq('id',uid);if(error){sent='';pause=Date.now()+20000;if(!error.offline)toast(x('err'))}}
 
-  // Kleines Profilbild hochladen, sobald es sich ändert.
-  let picOff=false,picBusy=false;
-  const mark=()=>uid+':'+(S.pic?S.pic.length+S.pic.slice(-40):'');
-  const small=src=>new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=160;c.getContext('2d').drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,160,160);res(c.toDataURL('image/jpeg',.82))};im.onerror=()=>res('');im.src=src});
-  async function syncPic(){if(!uid||picOff||picBusy||Date.now()<pause||S.picUp==mark())return;picBusy=true;const m=mark(),avatar=S.pic?await small(S.pic):'';const {error}=await db.from('profiles').update({avatar}).eq('id',uid);picBusy=false;if(!error){S.picUp=m;save()}else if(error.offline)pause=Date.now()+20000;else picOff=true}
+  // Profilbild und Banner verkleinert hochladen, sobald sie sich ändern. Auf einem neuen Gerät kommen sie vom Server.
+  const jpeg=(src,draw)=>new Promise(res=>{const im=new Image();im.onload=()=>{try{res(draw(im))}catch(e){res('')}};im.onerror=()=>res('');im.src=src});
+  const paint=(im,w,h,q,...cut)=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,...cut,0,0,w,h);return c.toDataURL('image/jpeg',q)};
+  const small=src=>jpeg(src,im=>{const k=Math.min(im.width,im.height);return paint(im,160,160,.82,(im.width-k)/2,(im.height-k)/2,k,k)});
+  const wide=src=>jpeg(src,im=>{for(let k=Math.min(1,1200/Math.max(im.width,im.height));;k*=.8){const d=paint(im,Math.max(1,Math.round(im.width*k)),Math.max(1,Math.round(im.height*k)),.82);if(d.length<=400000)return d}});
+  const IMG={avatar:{k:'pic',up:'picUp',fit:small},banner:{k:'banner',up:'banUp',fit:wide}};
+  async function syncImg(col){const o=IMG[col],{k,up}=o,mark=()=>uid+':'+(S[k]?S[k].length+S[k].slice(-40):''),m=mark();
+    if(!uid||o.busy||Date.now()<Math.max(pause,o.wait||0)||S[up]==m)return;o.busy=true;
+    try{let error=null;
+      if(!S[k]&&!(S[up]||'').startsWith(uid+':')){const r=await db.from('profiles').select(col).eq('id',uid).maybeSingle();error=r.error;
+        if(S[k])return; // inzwischen selbst eins gewählt
+        const d=error?'':okPic(r.data&&r.data[col]);
+        if(d){S[k]=d;S[up]=mark();save();if(!/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)&&!document.querySelector('.post.fs'))view();return}
+      }else{const d=S[k]?await o.fit(S[k]):'';if(!(S[up]||'').startsWith(uid+':')){S[up]=uid+':?';save()}
+        if(d||!S[k])({error}=await db.from('profiles').update({[col]:d}).eq('id',uid))}
+      if(!error){S[up]=m;save()}else o.wait=Date.now()+(error.offline?20000:600000); // Spalte fehlt noch: später wieder versuchen
+    }finally{o.busy=false}}
 
   return {
-    token:async()=>{const {data}=await db.auth.getSession();return data.session?data.session.access_token:null},
+    // old: Diesen Zugang hat der Server abgelehnt (etwa weil die Uhr verstellt wurde), also einen neuen holen.
+    async token(old){let s=(await db.auth.getSession()).data.session;
+      if(old&&s&&s.access_token==old){if(db.auth.refreshSession)s=(await db.auth.refreshSession()).data.session;
+        else{try{const k='fh6-session-'+new URL(SUPABASE_URL).hostname.split('.')[0];localStorage.setItem(k,JSON.stringify({...JSON.parse(localStorage.getItem(k)),expires_at:0}))}catch(e){}s=(await db.auth.getSession()).data.session}}
+      return s?s.access_token:null},
     // Profile nach Namen suchen. Ohne die Spalte avatar (02_profilbild.sql) geht es ohne Bilder weiter.
     async find(n){if(!uid)return null;const pat='%'+n.replace(/([\\%_])/g,'\\$1')+'%',get=c=>db.from('profiles').select(c).ilike('username',pat).limit(20),base='id,username,bio,status,car,frame';let r=await get(base+',avatar');if(r.error&&r.error.code=='42703')r=await get(base);return r.error?null:r.data},
     async rename(v){v=v.trim();if(v==S.name)return true;if(!NAME.test(v)){toast(x('rule'));return false}

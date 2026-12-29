@@ -25,8 +25,8 @@ public class MainActivity extends Activity {
   private static final String HOST = "app.fh6community.invalid";
   private static final String SERVER = "goqatddksjrfcwadyoft.supabase.co";
   private static final int PICK = 1;
-  /** Schließt ein offenes Fenster der Seite und meldet, ob es eins gab. */
-  private static final String CLOSE_SHEET = "(function(){try{if(typeof sheet=='string'&&sheet){sheet='';drawSheet();return true}}catch(e){}return false})()";
+  /** Schließt ein offenes Fenster oder die Profilseite und meldet, ob es etwas zu schließen gab. */
+  private static final String CLOSE_SHEET = "(function(){try{return appBack()}catch(e){}return false})()";
   private FrameLayout root;
   private WebView web;
   private View full;

@@ -5,7 +5,10 @@ en:{post_now:'just now',post_min:'{n} min ago',post_h:'{n} h',post_d:'{n} d',pos
 
 function post_own(d){return d.author==S.uid}
 function post_ago(ms){const m=Math.floor((Date.now()-ms)/6e4),f=(k,n)=>t(k).replace('{n}',n);return m<1?t('post_now'):m<60?f('post_min',m):m<1440?f('post_h',Math.floor(m/60)):m<43200?f('post_d',Math.floor(m/1440)):when(ms)}
-function emptyText(){return t(Cloud.state=='load'?'post_load':Cloud.state=='off'?'post_off':'empty')}
+function emptyText(){return Cloud.state=='off'&&Cloud.why||t(Cloud.state=='load'?'post_load':Cloud.state=='off'?'post_off':'empty')}
+// Sucht im Feed und im gerade offenen Profil. Beide teilen sich dieselben Post-Objekte.
+function post_find(i){const f=p=>p.data.id==i;return posts.find(f)||(Cloud.visit?Cloud.visit.posts.find(f):undefined)}
+function sides(){const by=new Map([...(Cloud.visit?Cloud.visit.posts:[]),...posts].map(p=>['s'+p.data.id,p]));document.querySelectorAll('.side[id]').forEach(e=>{const p=by.get(e.id);if(p)e.innerHTML=side(p)})}
 
 function score(d){return d.score||0}
 function total(){return Math.max(0,posts.filter(p=>mine_(p)&&post_own(p.data)).reduce((a,p)=>a+score(p.data),0))}
@@ -19,7 +22,7 @@ function post(p){const d=p.data,n=p.urls.length;return `<article class="post"><d
 function gridHtml(){const own=posts.filter(p=>grid=='all'?post_own(p.data):p.data[grid]);return own.length?`<div class="grid">${own.map(p=>`<figure class="th" data-a="go" data-i="${esc(p.data.id)}"><img src="${esc(p.tu||(p.data.kind=='shot'&&p.urls[0])||'')}" alt="${esc(p.data.text||'')}">${p.data.kind=='vid'?'<i>▶</i>':p.urls.length>1?`<i>${p.urls.length}</i>`:''}</figure>`).join('')}</div>`:`<p class="none">${t(grid=='all'&&Cloud.state=='load'?'post_load':'gnone')}</p>`}
 
 {
-const busy=new Set(),find=i=>posts.find(p=>p.data.id==i);
+const busy=new Set(),find=post_find;
 const once=async(k,fn)=>{if(busy.has(k))return;busy.add(k);try{await fn()}finally{busy.delete(k)}};
 const add=(table,body)=>Cloud.req('/rest/v1/'+table,{method:'POST',body,prefer:'return=minimal'});
 const drop=(table,q)=>Cloud.req(`/rest/v1/${table}?${q}`,{method:'DELETE',prefer:'return=minimal'});
@@ -61,7 +64,7 @@ await navigator.share({files:ready.files});ready=null}
 catch(e){if(e&&e.name=='NotAllowedError'&&ready&&b.textContent!=t('post_ready')){b.textContent=t('post_ready');return}ready=null;if(!e||e.name!='AbortError')toast(t('soon'))}});
 
 Actions.share=i=>{sheet=sheet=='share:'+i?'':'share:'+i;drawSheet()};
-const gone=i=>{posts=posts.filter(p=>p.data.id!=i);if(sheet=='share:'+i)sheet='';if(tab!='chat')view();else drawSheet()};
+const gone=i=>{const keep=p=>p.data.id!=i;posts=posts.filter(keep);if(Cloud.visit)Cloud.visit.posts=Cloud.visit.posts.filter(keep);if(sheet=='share:'+i)sheet='';if(tab!='chat')view();else drawSheet()};
 const sure=(b,text)=>{if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent=text;return false};
 Actions.post_rep=(i,b)=>once('rep'+i,async()=>{if(!sure(b,t('post_repsure')))return;
 const {error}=await add('reports',{kind:'post',target:i});if(error&&error.code!='23505'){toast(young(error));return}gone(i);toast(t('post_repok'))});

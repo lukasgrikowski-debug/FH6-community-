@@ -3,7 +3,7 @@ window.supabase={createClient(url,key){
   const K='fh6-session-'+new URL(url).hostname.split('.')[0],read=()=>{try{return JSON.parse(localStorage.getItem(K))}catch(e){return null}},write=s=>{if(s)localStorage.setItem(K,JSON.stringify(s));else localStorage.removeItem(K)};
   async function call(path,{method='GET',body,token,prefer}={}){
     try{const h={apikey:key};if(body)h['Content-Type']='application/json';if(token)h.Authorization='Bearer '+token;if(prefer)h.Prefer=prefer;
-      const r=await fetch(url+path,{method,headers:h,body:body&&JSON.stringify(body)}),t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch(e){}
+      const r=await fetch(url+path,{method,headers:h,body:body&&JSON.stringify(body),signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined}),t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch(e){}
       return r.ok?{data:d,error:null}:{data:null,error:{status:r.status,code:d&&(d.error_code||d.code)}}}
     catch(e){return {data:null,error:{offline:true}}}}
   const keep=d=>{const s={access_token:d.access_token,refresh_token:d.refresh_token,expires_at:Date.now()+d.expires_in*1000,user:{id:d.user.id}};write(s);return s};

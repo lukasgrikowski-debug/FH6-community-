@@ -36,6 +36,12 @@
 /* profiles */
 .pf-head{margin-bottom:14px}.pf-head .seg{flex:1}.pf-head .seg button{flex:1;padding:8px 10px}
 #pf-list .prow{content-visibility:auto;contain-intrinsic-size:auto 78px}
-.pf-btns{display:flex;gap:8px}.pf-btns button{flex:1;padding:12px;font-weight:700}
-.pf-hint{margin:10px 0 0;text-align:center;font-size:13px;opacity:.75}
-.pf-rep{display:block;margin:18px auto 4px;font-size:13px;opacity:.8}
+.pf-btns{display:flex;gap:8px}.pf-btns .ped{flex:1}.pf-btns .pf-off{color:inherit;background:color-mix(in srgb,var(--fg) 12%,transparent);border-color:#ffffff24}
+.pf-hint{margin:8px 0 0;text-align:center;font-size:13px;opacity:.75}.pf-mid{display:block;margin:0 auto 20px}
+.pf-rep{display:block;margin:24px auto 4px;padding:6px 14px;font-size:12px;opacity:.6}
+#pf-back{position:absolute;top:8px;left:10px;z-index:6;display:grid;place-items:center;width:38px;height:38px;padding:0 2px 3px 0;border-radius:50%;font-size:26px;line-height:1;color:#fff;background-color:#0006}
+#pf-title{position:absolute;top:8px;left:58px;right:58px;z-index:3;line-height:38px;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main.pf-feed{margin-top:54px;height:calc(100% - 54px)}
+.pf-one{grid-template-columns:1fr}.pf-one .cur{padding:9px 0 7px;margin-bottom:-1px;font-size:13px;line-height:18px;text-align:center;border-bottom:3px solid var(--ac)}
+/* gleiche Höhen wie im eigenen Profil, wo Knöpfe stehen */
+.nm{min-height:32px}.sub{min-height:26px}.stats>span{border:1px solid transparent}

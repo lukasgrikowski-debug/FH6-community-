@@ -4,7 +4,7 @@ en:{com_title:'Comments',com_load:'Loading…',com_none:'No comments yet. Write 
 (()=>{
 const drafts={},seen={},failed={},sending=new Set(),acting=new Set();
 let run=0,flight=0,sure='',sureT;
-const find=i=>posts.find(p=>p.data.id==i);
+const find=post_find;
 const openId=()=>sheet.startsWith('com:')?sheet.slice(4):'';
 // Nach Cloud.refresh() kann der Post ein neues Objekt ohne Kommentare sein.
 const rows=i=>{const p=find(i);if(p&&!p.data.c&&seen[i])p.data.c=seen[i];return p&&p.data.c};

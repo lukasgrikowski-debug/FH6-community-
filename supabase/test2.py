@@ -3,14 +3,14 @@ import subprocess,tempfile,shutil,pathlib,json
 P='/usr/lib/postgresql/16/bin';D=tempfile.mkdtemp();H=pathlib.Path(__file__).parent
 subprocess.run(['chown','postgres',D]);su=lambda c,i=None:subprocess.run(['su','postgres','-c',c],input=i,capture_output=True,text=True)
 su(f"{P}/initdb -D {D}/db -A trust;{P}/pg_ctl -D {D}/db -o '-p 5497 -k {D}' -w start >/dev/null 2>&1")
-def q(s,v='sqlstate'): r=su(f"psql -h {D} -p 5497 -XqAt -v ON_ERROR_STOP=1 -v VERBOSITY={v}",s);return (r.stdout.strip() if not r.stderr.strip() or 'ERROR' not in r.stderr else r.stderr.strip().split('\n')[-1])
+def q(s,v='sqlstate',wo='-d postgres'): r=su(f"psql -h {D} -p 5497 {wo} -XqAt -v ON_ERROR_STOP=1 -v VERBOSITY={v}",s);return (r.stdout.strip() if not r.stderr.strip() or 'ERROR' not in r.stderr else r.stderr.strip().split('\n')[-1])
 STUB="""create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('t.uid',true),'')::uuid $$;
 create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
 create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,metadata jsonb,unique(bucket_id,name));alter table storage.objects enable row level security;
 grant usage on schema auth,public,storage to anon,authenticated;grant all on storage.objects to anon,authenticated;alter default privileges in schema public grant all on tables to anon,authenticated;alter default privileges in schema public grant execute on functions to anon,authenticated;"""
 if __name__=='__main__':
-    print(q(STUB) or 'Grundlage ok',q((H/'schema.sql').read_text(),'default') or '| Teil 1 ok');sql=(H/'02_community.sql').read_text();print(q(sql,'default') or 'Teil 2 ok',q(sql,'default') or '| nochmal ok')
+    print(q(STUB) or 'Grundlage ok',q("create database alt template postgres") or '| Kopie ok',q((H/'schema.sql').read_text(),'default') or '| Teil 1 ok');sql=(H/'02_community.sql').read_text();print(q(sql,'default') or 'Teil 2 ok',q(sql,'default') or '| nochmal ok')
     U={n:f'00000000-0000-0000-0000-00000000000{n}' for n in 'abc'}
     for n,x in U.items(): q(f"insert into auth.users values('{x}');insert into public.profiles(id,username,age_ok,privacy_ok) values('{x}','User_{n}',true,true)")
     q("update public.profiles set created_at=now()-interval '2 days' where username<>'User_x'");bad=0
@@ -36,7 +36,49 @@ if __name__=='__main__':
     f="select count(*) from storage.objects where bucket_id='chat'";t('Chatbild Empfänger','b',f,'1');t('Chatbild Dritter','c',f,'0');t('Postbild','c',"select count(*) from storage.objects where bucket_id='posts'",'1');t('in fremden Ordner hochladen','c',f"insert into storage.objects(bucket_id,name) values('posts','{a}/evil.jpg')",'42501');t('fremde Datei löschen','c',"with x as (delete from storage.objects returning id) select count(*) from x",'0')
     t('Benachrichtigungen','a',"select jsonb_agg(x->>'k' order by x->>'k') from jsonb_array_elements(public.load_notes()) x",'["nc", "nf", "nl"]')
     t('melden','c',f"insert into public.reports(kind,target) values('post','{p1}')",'');t('gemeldeter Post weg','c',"select jsonb_array_length(public.load_feed()->'posts')",'1');t('andere sehen ihn noch','b',"select jsonb_array_length(public.load_feed()->'posts')",'2');t('Meldungen anderer lesen','a',"select count(*) from public.reports",'42501')
+    # Profilseite
+    lp=lambda x,u='a':f"select public.load_profile('{U[u]}'){x}";J='data:image/jpeg;base64,'
+    t('eigenes Titelbild','a',f"update public.profiles set banner='{J}'||repeat('A',300000) where id='{a}'",'');t('Titelbild png und webp','b',f"update public.profiles set banner='data:image/png;base64,AA==' where id='{b}';update public.profiles set banner='data:image/webp;base64,AA==' where id='{b}'",'')
+    t('fremdes Titelbild','b',f"with x as (update public.profiles set banner='' where id='{a}' returning id) select count(*) from x",'0')
+    for n,s in [('zu groß',f"'{J}'||repeat('A',400000)"),('als Link',"'https://boese.example/x.jpg'"),('svg',"'data:image/svg+xml;base64,AA=='"),('mit HTML',f"'{J}AA\"><script>'")]: t('Titelbild '+n,'b',f"update public.profiles set banner={s} where id='{b}'",'23514')
+    t('Titelbild nicht im Feed','b',"select position('banner' in public.load_feed()::text)+position('AAAAAAAA' in public.load_feed()::text)",'0');t('Titelbild im Profil','b',f"select length({lp('')[7:]}->'person'->>'banner')",'300023')
+    plan=q(f"explain (verbose,costs off) select public.person(x) from public.profiles x");ok='jsonb_build_object' in plan and 'x.*' not in plan;bad+=not ok;print('ok    ' if ok else 'FEHLER','Feed liest Titelbilder nicht mit','' if ok else plan)
+    t('Profil: Felder','b',"select array_agg(k order by k) from jsonb_object_keys(public.load_profile('%s')) k"%a,'{follow,followers,likes,person,points,posts}');t('Profil: Person wie im Feed','b',f"select (public.load_profile('{a}')->'person')-'banner'=(select x from jsonb_array_elements(public.load_feed()->'people') x where x->>'id'='{a}')",'t')
+    t('Profil: Posts genau wie im Feed','b',f"select (public.load_profile('{a}')->'posts')=(select jsonb_agg(x order by (x->>'t')::numeric desc) from jsonb_array_elements(public.load_feed()->'posts') x where x->>'author'='{a}')",'t')
+    zahlen=lambda u:f"select concat_ws(' ',x->>'follow',x->>'followers',x->>'likes',x->>'points',jsonb_array_length(x->'posts')) from public.load_profile('{U[u]}') x"
+    t('Profil: Zahlen','b',zahlen('a'),'1 1 1 60 2');t('eigenes Profil: Zahlen','a',zahlen('a'),'1 1 1 60 2');t('leeres Profil: Zahlen','a',zahlen('d'),'0 0 0 0 0');t('gemeldeter Post nicht im Profil','c',zahlen('a'),'1 1 1 60 1')
+    q(f"insert into public.posts(author,kind,comp,week,media,thumb) values('{c}','shot',true,public.week_now()-1,array['x'],'x'),('{c}','shot',true,public.week_now(),array['y'],'y')");w=lambda m:q(f"select id from public.posts where author='{c}' and media[1]='{m}'")
+    q(f"insert into public.votes(post,who,value) values('{w('x')}','{a}',1),('{w('y')}','{a}',-1)");t('Punkte: alte Woche zählt nicht, nie unter 0','b',zahlen('c'),'0 0 0 0 2');q(f"update public.votes set value=1 where post='{w('y')}'");t('Punkte: nur diese Woche','b',zahlen('c'),'0 0 0 10 2')
+    q(f"insert into public.saves(post,who) values('{p1}','{a}');insert into public.reposts(post,who) values('{p1}','{a}')");mein=lambda f:f"select x->>'{f}' from jsonb_array_elements(public.load_profile('{a}')->'posts') x where x->>'id'='{p1}'"
+    t('Favorit des anderen unsichtbar','b',mein('fav'),'false');t('Repost-Knopf des anderen unsichtbar','b',mein('re'),'false');t('eigener Favorit sichtbar','a',mein('fav'),'true');t('eigenes Like sichtbar','b',mein('liked'),'true');t('Profil nennt keine Follower','c',f"select position('{b}' in public.load_profile('{a}')::text)",'0')
+    q(f"insert into auth.users select ('00000000-0000-0000-0001-00000000000'||i)::uuid from generate_series(1,5) i;insert into public.profiles(id,username,age_ok,privacy_ok) select ('00000000-0000-0000-0001-00000000000'||i)::uuid,'Melder_'||i,true,true from generate_series(1,5) i;insert into public.reports(who,kind,target) select ('00000000-0000-0000-0001-00000000000'||i)::uuid,'post','{w('y')}' from generate_series(1,5) i")
+    t('5 Meldungen: für andere versteckt','b',zahlen('c'),'0 0 0 10 1');t('5 Meldungen: selbst noch sichtbar','c',zahlen('c'),'0 0 0 10 2')
+    t('unbekanntes Profil','a',"select public.load_profile('99999999-0000-0000-0000-000000000000') is null and public.load_profile(null) is null",'t');U['x']='99999999-0000-0000-0000-000000000000';t('Aufrufer ohne Profil','x',lp(''),'42501');t('Post-Funktion direkt','b',"select public.posts_json(array[]::uuid[])",'42501')
+    # Folgen, Befehle wie sie PostgREST schickt
+    fo=lambda x:f"""with p as (insert into public.follows(target) select target from json_to_record('{{"target":"{x}"}}') as r(target uuid) returning 1) select count(*) from p"""
+    t('Folgen','c',fo(a),'1');t('doppelt folgen','c',fo(a),'23505');t('sich selbst folgen','c',fo(c),'23514');t('Unbekanntem folgen','c',fo(U['x']),'23503');t('Folgen ohne eigenes Profil','x',fo(a),'23503');t('neues Konto folgt','d',fo(a),'1');t('im Namen anderer folgen','c',f"insert into public.follows(who,target) values('{b}','{c}')",'42501')
+    t('fremdes Folgen löschen','c',f"with p as (delete from public.follows where who='{b}' and target='{a}' returning 1) select count(*) from p",'0');t('Entfolgen','c',f"with p as (delete from public.follows where who='{c}' and target='{a}' returning 1) select count(*) from p",'1');t('Zahl nach Folgen','b',zahlen('a'),'1 2 1 60 2')
     t('Spam-Bremse','b',"do $$ begin for i in 1..25 loop insert into public.messages(body) values('x'); end loop; end $$",'P0429')
+    t('ohne Anmeldung: Profil',None,lp(''),'42501')
     for n,s in [('Posts',"select * from public.posts"),('Feed',"select public.load_feed()"),('Chat',"select public.load_chat()"),('Dateien',"select count(*) from storage.objects where false or true"),('Trigger',"select public.person(null)")]: t('ohne Anmeldung: '+n,None,s,'0' if n=='Dateien' else '42501')
-    t('Konto löschen','a',"select public.delete_my_account()",'');print('Rest von a:',q(f"select (select count(*) from public.posts)+(select count(*) from public.likes)+(select count(*) from public.messages where author='{a}')"));print('ALLES OK' if not bad else f'{bad} FEHLER')
+    t('Konto löschen','a',"select public.delete_my_account()",'');print('Rest von a:',q(f"select (select count(*) from public.posts where author='{a}')+(select count(*) from public.likes)+(select count(*) from public.follows)+(select count(*) from public.messages where author='{a}')"))
+    # Server mit alter Fassung und Daten. Wie bei Supabase: kein Superuser, Dateitabellen gehören jemand anderem (Policies dort erlaubt Supabase extra, hier per Mitgliedschaft).
+    q("""create role sb login bypassrls;create role speicher;grant speicher to sb;alter schema storage owner to speicher;alter table storage.objects owner to speicher;alter table storage.buckets owner to speicher;
+      alter schema public owner to sb;grant usage on schema auth to sb;grant all on auth.users to sb;alter default privileges for role sb in schema public grant all on tables to anon,authenticated;alter default privileges for role sb in schema public grant execute on functions to anon,authenticated""",wo='-d alt')
+    alt=subprocess.run(['git','-C',str(H),'show','95dd1ef:supabase/02_community.sql'],capture_output=True,text=True).stdout;sb=lambda s:q(s,'default','-1 -U sb -d alt')
+    def z(name,ist,soll):
+        global bad
+        ok=ist==soll;bad+=not ok;print('ok    ' if ok else 'FEHLER',name,'' if ok else '-> '+ist[:300])
+    if not alt: print('HINWEIS: alte Fassung nicht im Git-Verlauf, Aktualisierung nur ab schema.sql geprüft')
+    z('alt: Teil 1',sb((H/'schema.sql').read_text()),'')
+    if alt: z('alt: alte Fassung',sb(alt),'')
+    q("".join(f"insert into auth.users values('{x}');insert into public.profiles(id,username,age_ok,privacy_ok) values('{x}','User_{n}',true,true);" for n,x in U.items() if n in 'ab'),wo='-d alt')
+    if alt: q(f"insert into public.posts(author,kind,media,thumb) values('{a}','shot',array['x'],'x');insert into public.follows(who,target) values('{b}','{a}')",wo='-d alt')
+    z('alt: neue Fassung',sb(sql),'ALLES FERTIG');z('alt: neue Fassung nochmal',sb(sql),'ALLES FERTIG');als=lambda n,s:q(f"set role authenticated;set t.uid='{U[n]}';"+s,wo='-d alt')
+    if alt: z('alt: Daten noch da',als('b',zahlen('a')),'0 1 0 0 1');z('alt: entfolgen',als('b',f"delete from public.follows where who='{b}' and target='{a}'"),'')
+    z('alt: folgen',als('b',fo(a)),'1');z('alt: Titelbild',als('a',f"update public.profiles set banner='{J}AA==' where id='{a}'")+als('b',f"select public.load_profile('{a}')->'person'->>'banner'"),J+'AA==')
+    schema="""select string_agg(x,E'\\n' order by x) from (select conrelid::regclass||' '||pg_get_constraintdef(oid) x from pg_constraint where connamespace='public'::regnamespace union all select tablename||policyname||cmd||coalesce(qual,'')||coalesce(with_check,'') from pg_policies
+      union all select proname||md5(prosrc)||has_function_privilege('authenticated',oid,'execute')||has_function_privilege('anon',oid,'execute') from pg_proc where pronamespace='public'::regnamespace union all select table_name||column_name||grantee||privilege_type from information_schema.column_privileges where table_schema='public' and grantee in ('anon','authenticated')) y"""
+    z('alt und neu am Ende gleich',str(q(schema)==q(schema,wo='-d alt')!=''),'True');z('Konto löschen als Supabase-Rolle',als('a',"select public.delete_my_account()")+q("select count(*) from public.follows",wo='-d alt'),'0')
+    z('Datei endet mit Semikolon',sql.rstrip()[-1:],';');print('ALLES OK' if not bad else f'{bad} FEHLER')
     su(f"{P}/pg_ctl -D {D}/db -m immediate stop");shutil.rmtree(D)

@@ -25,3 +25,6 @@ Fehlercodes: 23505 schon vorhanden, 42501 nicht erlaubt, P0429 zu schnell, 23514
 
 ## Regeln
 Alles aus dem Netz mit `esc()` ausgeben, Profilbilder nur über `okPic()`. IDs nur in Attribute, nie in JS-Code. Keine neuen Abhängigkeiten. Animationen nur mit transform/opacity und `calm()` beachten. Rahmen (animiert) nur in Profil, Suche und Chat, nicht in Posts, Kommentaren und Benachrichtigungen.
+
+## Fremdes Profil
+`Cloud.visit` ist das offene Profil oder null, `Cloud.loadProfile(id)` lädt es über die Serverfunktion `load_profile`, `Cloud.leaveProfile()` schließt es, `Cloud.onvisit` wird nach jedem Laden gerufen. Posts immer mit `post_find(id)` suchen, das findet auch Posts, die nur im Profil stehen. `Cloud.why` enthält den Fehlertext, wenn der Feed nicht lädt. `banner` steht nur in `load_profile`, nicht im Feed.
