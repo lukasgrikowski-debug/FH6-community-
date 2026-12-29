@@ -34,12 +34,21 @@ const Account=(()=>{
 
   const retry=m=>{show(`<h1>FH6 Community</h1><p class="bad">${m}</p><button class="pri" id="rt">OK</button>`);$('rt').onclick=()=>enter()};
   function open_(){gate.hidden=true;gate.innerHTML='';
-    if(!started){started=true;startApp();setInterval(sync,2000)}else view()}
+    if(!started){started=true;startApp();setInterval(()=>{sync();syncPic()},2000)}else view()}
 
   let pause=0;
   async function sync(){if(!uid||snap()==sent||Date.now()<pause)return;const now=snap(),row=Object.fromEntries(FIELDS.map(k=>[k,S[k]||'']));sent=now;const {error}=await db.from('profiles').update(row).eq('id',uid);if(error){sent='';pause=Date.now()+20000;if(!error.offline)toast(x('err'))}}
 
+  // Kleines Profilbild hochladen, sobald es sich ändert.
+  let picOff=false,picBusy=false;
+  const mark=()=>uid+':'+(S.pic?S.pic.length+S.pic.slice(-40):'');
+  const small=src=>new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=160;c.getContext('2d').drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,160,160);res(c.toDataURL('image/jpeg',.82))};im.onerror=()=>res('');im.src=src});
+  async function syncPic(){if(!uid||picOff||picBusy||Date.now()<pause||S.picUp==mark())return;picBusy=true;const m=mark(),avatar=S.pic?await small(S.pic):'';const {error}=await db.from('profiles').update({avatar}).eq('id',uid);picBusy=false;if(!error){S.picUp=m;save()}else if(error.offline)pause=Date.now()+20000;else picOff=true}
+
   return {
+    token:async()=>{const {data}=await db.auth.getSession();return data.session?data.session.access_token:null},
+    // Profile nach Namen suchen. Ohne die Spalte avatar (02_profilbild.sql) geht es ohne Bilder weiter.
+    async find(n){if(!uid)return null;const pat='%'+n.replace(/([\\%_])/g,'\\$1')+'%',get=c=>db.from('profiles').select(c).ilike('username',pat).limit(20),base='id,username,bio,status,car,frame';let r=await get(base+',avatar');if(r.error&&r.error.code=='42703')r=await get(base);return r.error?null:r.data},
     async rename(v){v=v.trim();if(v==S.name)return true;if(!NAME.test(v)){toast(x('rule'));return false}
       const {data,error}=await db.from('profiles').update({username:v}).eq('id',uid).select('username');if(error||!data.length){toast(problem(error));return false}S.name=v;save();return true},
     card:()=>`<div class="g card acc"><b>${x('acc')}</b><p>${esc(S.name)}</p>${APP?`<p style="font-size:13px;opacity:.75">${x('dev')}</p>`:''}<div class="row">${APP?'':`<button data-a="acc" data-i="out">${x('out')}</button>`}<button data-a="acc" data-i="del">${x('del')}</button></div>${legal()}${APP?`<p style="font-size:12px;opacity:.6;text-align:center;margin:10px 0 0">Version ${FH_APP}</p>`:''}</div>`,
