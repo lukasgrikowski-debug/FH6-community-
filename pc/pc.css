@@ -1,7 +1,7 @@
 @media(min-width:600px) and (max-width:899px),(min-width:600px) and (orientation:portrait){html{background:#05070f}body{max-width:560px;margin:0 auto!important;position:relative;overflow:hidden;transform:translateZ(0);box-shadow:0 0 60px #000a}}
 .pc-go{position:absolute;top:40%;z-index:2;width:40px;height:40px;padding:0;border-radius:50%;font-size:22px;background:#000a!important;color:#fff}.pc-go.l{left:14px}.pc-go.r{right:14px}
 .pc-doc{max-width:640px;width:92%;max-height:86vh;overflow:auto;padding:24px;border:0;border-radius:20px;background:#fff;color:#111;font:16px/1.5 system-ui,sans-serif}.pc-doc a{color:#0645ad}.pc-doc::backdrop{background:#000b}.pc-x{position:sticky;top:0;float:right;background:#eee!important;color:#111}
-.pc-list,.pc-empty{display:none}
+.pc-list,.pc-empty,.pc-ud{display:none}
 /* Breitbild: Menü links, Inhalt in 16:9, Fenster rechts */
 @media(min-width:900px) and (orientation:landscape){
 :root{--nav:clamp(190px,13vw,250px);--pan:clamp(230px,17vw,320px);--pad:clamp(16px,1.6vw,32px);--top:74px;--shot:calc(100vh - var(--top) - 44px)}
@@ -23,7 +23,7 @@ main{padding:var(--top) var(--pad) 32px}*{scrollbar-width:thin;scrollbar-color:#
 /* Posts: Bild in 16:9, daneben Text und Knöpfe */
 main.feed{margin-top:var(--top);height:calc(100% - var(--top));padding:0 var(--pad) 24px}main.pf-feed{margin-top:var(--top);height:calc(100% - var(--top))}
 main .post:not(.fs){margin:0 auto 18px!important;max-width:calc(var(--shot)*16/9 + var(--pan) + 20px)}
-.post:not(.fs) .bubble{margin:0;padding:10px;display:grid;grid-template-columns:minmax(0,1fr) var(--pan);grid-template-rows:1fr auto auto;contain-intrinsic-size:auto 70vh;position:relative}
+.post:not(.fs) .bubble{margin:0;padding:10px;display:grid;grid-template-columns:minmax(0,1fr) var(--pan);grid-template-rows:1fr auto auto;content-visibility:visible;position:relative}
 .post:not(.fs) .bubble .pics{grid-column:1;grid-row:1/4;width:100%;height:auto;aspect-ratio:16/9;max-height:var(--shot);background:#0004;align-items:stretch}
 .post:not(.fs) .bubble .pics>*{height:100%;max-height:none;object-fit:contain}
 .post:not(.fs) .bubble .info{grid-column:2;grid-row:1;padding:12px 8px 8px 20px;font-size:16px;line-height:1.5;overflow:auto;min-height:0}.post:not(.fs) .bubble .info b{font-size:19px}
@@ -31,6 +31,11 @@ main .post:not(.fs){margin:0 auto 18px!important;max-width:calc(var(--shot)*16/9
 .post:not(.fs) .bubble .side{grid-column:2;grid-row:3;display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;gap:12px;padding:12px 4px 8px 18px;border-top:1px solid #ffffff1f}
 .post:not(.fs) .bubble .side button{width:54px;height:54px}.post:not(.fs) .bubble .side svg{width:25px;height:25px}.post:not(.fs) .bubble .side .av{width:46px;height:46px}
 .pc-go{top:calc(50% - 22px);width:44px;height:44px}.pc-go.l{left:22px}.pc-go.r{right:calc(var(--pan) + 22px)}
+/* Ein Post pro Bildschirm, immer mittig */
+main.feed,main.pf-feed{padding:0 calc(var(--pad) + 60px) 0 var(--pad);scroll-snap-type:none;overflow-anchor:none;overscroll-behavior:contain}
+main.feed .post:not(.fs){height:100%;margin:0 auto!important;display:flex;flex-direction:column;justify-content:center;scroll-snap-align:none}
+#app:has(>main.feed) .pc-ud{display:flex}.pc-ud{position:absolute;right:var(--pad);top:calc(50% + var(--top)/2);transform:translateY(-50%);z-index:3;flex-direction:column;gap:12px}
+.pc-ud button{width:46px;height:46px;padding:0;border-radius:50%;display:grid;place-items:center}.pc-ud button:disabled{opacity:.3;cursor:default}.pc-ud svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 /* Turnier: links Themen und Rang, rechts die Bilder */
 main:has(>.hero){display:grid;grid-template-columns:clamp(300px,25vw,440px) minmax(0,1fr);grid-template-rows:repeat(6,auto) 1fr;column-gap:var(--pad);align-items:start}
 main:has(>.hero)>*{grid-column:1}main:has(>.hero)>.turn,main:has(>.hero)>.turn~*{grid-column:2}main:has(>.hero)>.turn{grid-row:1/8}

@@ -13,7 +13,7 @@ document.addEventListener('fullscreenchange',()=>{const e=$('toast');if(!e.hidde
 const Cloud=(()=>{
   const HOUR=36e5, TTL=24*HOUR, known=new Map(), links=new Map(), wait=ms=>new Promise(r=>setTimeout(r,ms));
   const SETUP=['PGRST202','PGRST204','PGRST205','42P01','42883','42703','Bucket not found'];
-  let on=false, first=true, dirty=false, busy=null, at=0, writes=0, open=0, held=0, told='', job=null;
+  let on=false, first=true, dirty=false, busy=null, at=0, writes=0, open=0, held=0, told='', job=null, later=0;
 
   // --- Anfragen ---
   // Auch das Erneuern der Anmeldung darf nicht ewig hängen, sonst reagiert der Knopf nie wieder.
@@ -78,7 +78,7 @@ const Cloud=(()=>{
   // Neu zeichnen. Liegt ein Finger auf dem Bildschirm, erst danach, sonst ginge der Tipp verloren. Bei offener Eingabe oder Vollbild warten, sonst ginge Text verloren.
   function draw(){
     dirty=true;
-    if(Date.now()-held<5000||document.fullscreenElement||document.querySelector('.post.fs,#m input,#m textarea,#sh input,#sh textarea'))return;
+    if(Date.now()-held<5000||document.fullscreenElement||document.querySelector('.post.fs,#m input,#m textarea,#sh>:not(.out) input,#sh>:not(.out) textarea')){clearTimeout(later);later=setTimeout(()=>{if(dirty)draw()},700);return}
     dirty=false;if(tab=='set')return;
     const m=$('m'), top=m.getBoundingClientRect().top, y=e=>e.getBoundingClientRect().top;
     const seen=m.scrollTop>40&&[...m.querySelectorAll('.side[id]')].find(e=>e.getBoundingClientRect().bottom>top), old=seen&&y(seen);
