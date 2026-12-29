@@ -48,3 +48,5 @@ main.pf-feed{margin-top:54px;height:calc(100% - 54px)}
 .adm-b{display:block;margin:10px auto 0;padding:6px 14px;font-size:11px;opacity:.55;background:none;border:0;box-shadow:none;color:inherit}
 .sheet:has(>.adm){max-height:86%}.adm h3{margin:18px 0 10px}.adm>h3:first-child{margin:-34px 4px 20px 56px}.adm-go{width:100%;margin-top:12px}.adm-s{gap:4px}.adm-s span{font-size:12px;text-align:center}
 .adm-r{padding:14px;margin:0 0 10px}.adm-r img,.adm-r video{display:block;max-width:100%;max-height:200px;border-radius:12px;margin:0 0 10px}.adm-r small{display:block;opacity:.7}.adm-r p{overflow-wrap:anywhere;margin:8px 0}.adm-r .row{margin-top:10px}
+.adm-k{display:inline-block;margin:0 0 0 8px;padding:3px 10px;font-size:12px;line-height:18px;border-radius:12px;background:#c81e3a;color:#fff;vertical-align:middle}.adm-k svg{width:13px;height:13px}.com-r .adm-k{flex:none;align-self:center;margin:0}.sheet .row>.adm-k{margin:0;padding:9px 14px;font-size:inherit;border-radius:20px}
+.adm-m{margin:0 0 12px;font-size:13px;opacity:.8}.adm-e{display:block;margin:18px auto 4px}

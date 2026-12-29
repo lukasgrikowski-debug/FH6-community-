@@ -7,6 +7,7 @@ function post_own(d){return d.author==S.uid}
 function post_ago(ms){const m=Math.floor((Date.now()-ms)/6e4),f=(k,n)=>t(k).replace('{n}',n);return m<1?t('post_now'):m<60?f('post_min',m):m<1440?f('post_h',Math.floor(m/60)):m<43200?f('post_d',Math.floor(m/1440)):when(ms)}
 function emptyText(){return Cloud.state=='off'&&Cloud.why||t(Cloud.state=='load'?'post_load':Cloud.state=='off'?'post_off':'empty')}
 // Sucht im Feed und im gerade offenen Profil. Beide teilen sich dieselben Post-Objekte.
+let post_gone; // Post überall entfernen, wird unten gesetzt
 function post_find(i){const f=p=>p.data.id==i;return posts.find(f)||(Cloud.visit?Cloud.visit.posts.find(f):undefined)}
 function sides(){const by=new Map([...(Cloud.visit?Cloud.visit.posts:[]),...posts].map(p=>['s'+p.data.id,p]));document.querySelectorAll('.side[id]').forEach(e=>{const p=by.get(e.id);if(p)e.innerHTML=side(p)})}
 
@@ -17,7 +18,7 @@ function side(p){const d=p.data,own=post_own(d),face=av('',0,'',okPic(Cloud.pers
 if(d.comp)return face+btn('vup','up',d.vote==1,'Upvote',score(d),own)+btn('vdown','down',d.vote==-1,'Downvote',null,own)+btn('vsup','sup',d.sup,'Super Upvote',null,own||(Cloud.sup&&!d.sup))+btn('fav','fav',d.fav,'Save')+btn('share','share',0,'Share');
 return face+btn('like','like',d.liked,'Like',d.likes||0)+btn('com','com',0,t('com'),d.cn||0)+btn('fav','fav',d.fav,'Save')+btn('re','re',d.re,t('repost'),d.res||0)+btn('share','share',0,'Share')+(d.kind=='vid'?btn('snd',loud?'on':'off',0,'Sound'):'')}
 
-function post(p){const d=p.data,n=p.urls.length;return `<article class="post"><div class="bubble"><div class="pics">${p.urls.map(u=>d.kind=='vid'?`<video poster="${esc(p.tu||'')}" src="${esc(u||'')}" playsinline preload="metadata" data-a="play"></video>`:`<img src="${esc(u||'')}" alt="" decoding="async" loading="lazy">`).join('')}</div><button class="full" data-a="full">${S.lang=='de'?'Vollbild':'Full screen'}</button><div class="info"><b role="button" data-a="prof" data-i="${esc(d.author)}">${esc(Cloud.person(d.author).username)}</b> · <small>${post_ago(d.t)}</small>${d.re?' · '+t('repost'):''}${d.text?'<br>'+esc(d.text):''}${n>1?`<br><span class="nr">1/${n}</span> ⇆`:''}</div><div class="side" id="s${esc(d.id)}">${side(p)}</div></div></article>`}
+function post(p){const d=p.data,n=p.urls.length;return `<article class="post"><div class="bubble"><div class="pics">${p.urls.map(u=>d.kind=='vid'?`<video poster="${esc(p.tu||'')}" src="${esc(u||'')}" playsinline preload="metadata" data-a="play"></video>`:`<img src="${esc(u||'')}" alt="" decoding="async" loading="lazy">`).join('')}</div><button class="full" data-a="full">${S.lang=='de'?'Vollbild':'Full screen'}</button><div class="info"><b role="button" data-a="prof" data-i="${esc(d.author)}">${esc(Cloud.person(d.author).username)}</b> · <small>${post_ago(d.t)}</small>${post_own(d)?'':Admin.kill('post',d.id)}${d.re?' · '+t('repost'):''}${d.text?'<br>'+esc(d.text):''}${n>1?`<br><span class="nr">1/${n}</span> ⇆`:''}</div><div class="side" id="s${esc(d.id)}">${side(p)}</div></div></article>`}
 
 function gridHtml(){const own=posts.filter(p=>grid=='all'?post_own(p.data):p.data[grid]);return own.length?`<div class="grid">${own.map(p=>`<figure class="th" data-a="go" data-i="${esc(p.data.id)}"><img src="${esc(p.tu||(p.data.kind=='shot'&&p.urls[0])||'')}" alt="${esc(p.data.text||'')}">${p.data.kind=='vid'?'<i>▶</i>':p.urls.length>1?`<i>${p.urls.length}</i>`:''}</figure>`).join('')}</div>`:`<p class="none">${t(grid=='all'&&Cloud.state=='load'?'post_load':'gnone')}</p>`}
 
@@ -65,6 +66,7 @@ catch(e){if(e&&e.name=='NotAllowedError'&&ready&&b.textContent!=t('post_ready'))
 
 Actions.share=i=>{sheet=sheet=='share:'+i?'':'share:'+i;drawSheet()};
 const gone=i=>{const keep=p=>p.data.id!=i;posts=posts.filter(keep);if(Cloud.visit)Cloud.visit.posts=Cloud.visit.posts.filter(keep);if(sheet=='share:'+i)sheet='';if(tab!='chat')view();else drawSheet()};
+post_gone=gone;
 const sure=(b,text)=>{if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent=text;return false};
 Actions.post_rep=(i,b)=>once('rep'+i,async()=>{if(!sure(b,t('post_repsure')))return;
 const {error}=await add('reports',{kind:'post',target:i});if(error&&error.code!='23505'){toast(young(error));return}gone(i);toast(t('post_repok'))});

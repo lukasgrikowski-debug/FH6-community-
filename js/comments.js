@@ -11,7 +11,7 @@ const rows=i=>{const p=find(i);if(p&&!p.data.c&&seen[i])p.data.c=seen[i];return 
 const setRows=(i,l,cn)=>{seen[i]=l;const p=find(i);if(!p)return;p.data.c=l;if(p.data.cn!=cn){p.data.cn=cn;sides()}};
 
 function row(c){const p=Cloud.person(c.author),id=esc(c.id),own=c.author==S.uid,ask=sure==c.id,k=own?'del':'rep';
-return `<div class="com-r"><button class="com-a" data-a="prof" data-i="${esc(c.author)}" aria-label="${esc(p.username)}">${av('',0,'',okPic(p.avatar))}</button><div><b>${esc(p.username)}</b> <time>${when(c.t)}</time><p>${esc(c.text)}</p></div><button class="com-x${ask?' ask':''}" data-a="com${k}" data-i="${id}">${t('com_'+k+(ask?'q':''))}</button></div>`}
+return `<div class="com-r"><button class="com-a" data-a="prof" data-i="${esc(c.author)}" aria-label="${esc(p.username)}">${av('',0,'',okPic(p.avatar))}</button><div><b>${esc(p.username)}</b> <time>${when(c.t)}</time><p>${esc(c.text)}</p></div><button class="com-x${ask?' ask':''}" data-a="com${k}" data-i="${id}">${t('com_'+k+(ask?'q':''))}</button>${own?'':Admin.kill('comment',c.id)}</div>`}
 function html(i){const l=rows(i);if(l)return l.map(row).join('')||`<p class="com-n">${t('com_none')}</p>`;
 return failed[i]?`<p class="com-n">${esc(failed[i])}</p><button data-a="comretry" data-i="${esc(i)}">${t('com_retry')}</button>`:`<p class="com-n">${t('com_load')}</p>`}
 

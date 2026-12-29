@@ -11,12 +11,13 @@ window.supabase={createClient(url,key){
   async function session(){let s=read();if(!s||s.expires_at-Date.now()>60000)return s;
     busy=busy||call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:s.refresh_token}}).then(r=>{if(r.data)return keep(r.data);if(r.error.status==400||r.error.status==403){write(null);return null}return s}).finally(()=>busy=null);
     return busy}
-  const authed=async(path,o)=>{const s=await session();return call(path,{...o,token:s?s.access_token:undefined})};
+  const authed=async(path,o)=>{const s=await session();return call(path,{...o,token:s?s.access_token:/^ey/.test(key)?key:undefined})};
   return {
     auth:{getSession:async()=>({data:{session:await session()}}),
       signInAnonymously:async()=>{const r=await call('/auth/v1/signup',{method:'POST',body:{data:{}}});return r.error?r:{data:{session:keep(r.data)},error:null}},
+      signInWithPassword:async b=>{const r=await call('/auth/v1/token?grant_type=password',{method:'POST',body:b});return r.error?r:{data:{session:keep(r.data)},error:null}},
       signOut:async()=>{write(null);return{}}},
-    rpc:n=>authed('/rest/v1/rpc/'+n,{method:'POST',body:{}}),
+    rpc:(n,b)=>authed('/rest/v1/rpc/'+n,{method:'POST',body:b||{}}),
     from(table){const q=new URLSearchParams();let o={},one=false;
       const b={select(c){q.set('select',c);if(o.method)o.prefer='return=representation';return b},insert(r){o={method:'POST',body:r,prefer:'return=minimal'};return b},update(r){o={method:'PATCH',body:r,prefer:'return=minimal'};return b},
         eq(k,v){q.append(k,'eq.'+v);return b},neq(k,v){q.append(k,'neq.'+v);return b},ilike(k,v){q.append(k,'ilike.'+v);return b},limit(n){q.set('limit',n);return b},maybeSingle(){one=true;return b},

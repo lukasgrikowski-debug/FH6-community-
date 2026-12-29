@@ -4,7 +4,7 @@ P='/usr/lib/postgresql/16/bin';D=tempfile.mkdtemp();H=pathlib.Path(__file__).par
 subprocess.run(['chown','postgres',D]);su=lambda c,i=None:subprocess.run(['su','postgres','-c',c],input=i,capture_output=True,text=True)
 su(f"{P}/initdb -D {D}/db -A trust;{P}/pg_ctl -D {D}/db -o '-p 5497 -k {D}' -w start >/dev/null 2>&1")
 def q(s,v='sqlstate',wo='-d postgres'): r=su(f"psql -h {D} -p 5497 {wo} -XqAt -v ON_ERROR_STOP=1 -v VERBOSITY={v}",s);return (r.stdout.strip() if not r.stderr.strip() or 'ERROR' not in r.stderr else r.stderr.strip().split('\n')[-1])
-STUB="""create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);
+STUB="""create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email text unique,encrypted_password text,email_confirmed_at timestamptz,is_anonymous boolean default true,updated_at timestamptz);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('t.uid',true),'')::uuid $$;
 create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
 create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,metadata jsonb,unique(bucket_id,name));alter table storage.objects enable row level security;

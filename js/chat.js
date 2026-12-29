@@ -74,7 +74,7 @@ function drop(k){const R=get(room),p=R.pend.find(x=>x.k==k);if(!p)return;R.pend=
 function hide(m){gone.add(String(m.id));rooms.forEach(R=>R.list=R.list.filter(x=>x.id!=m.id));sheet='';drawSheet();paint()}
 const find=i=>room&&get(room).list.find(m=>String(m.id)==i);
 
-Sheets.chat_msg=i=>{const m=find(i);if(!m)return '';return `<h3>${t('chat_msg')}</h3>${m.text?`<p class="cquote">${esc(m.text)}</p>`:''}<div class="row">${m.author==S.uid?chip('chat_del',esc(i),ic('del')+' '+t('chat_del')):chip('chat_rep',esc(i),t('chat_rep'))}</div>`};
+Sheets.chat_msg=i=>{const m=find(i);if(!m)return '';return `<h3>${t('chat_msg')}</h3>${m.text?`<p class="cquote">${esc(m.text)}</p>`:''}<div class="row">${m.author==S.uid?chip('chat_del',esc(i),ic('del')+' '+t('chat_del')):chip('chat_rep',esc(i),t('chat_rep'))+(room==G?Admin.kill('message',i):'')}</div>`};
 Object.assign(Actions,{
 room(i){room=i;sheet='';view()},
 msend(){const i=$('mt');if(i&&i.value.trim())add({text:i.value})},
@@ -97,6 +97,6 @@ document.addEventListener('input',e=>{if(e.target.id=='mt'&&room)get(room).draft
 // Tastatur bleibt beim Senden offen
 document.addEventListener('mousedown',e=>{if(e.target.closest('[data-a=msend]'))e.preventDefault()});
 Cloud.every(4,()=>{if(tab!='chat')return;if(room)return load(room);if(shown!=sigList())view()});
-return {html,add}})();
+return {html,add,drop:id=>{const m=find(id);if(m)hide(m)}}})();
 function chat(){return Chat.html()}
 function addMsg(x){return Chat.add(x)}

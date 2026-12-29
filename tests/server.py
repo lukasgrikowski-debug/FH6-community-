@@ -294,6 +294,10 @@ class Fake:
             if not self.anon_enabled: raise err(422, 'anonymous_provider_disabled', 'Anonymous sign-ins are disabled')
             raise Reply(200, self.session())
         if method == 'POST' and path == 'token':
+            if args.get('grant_type') == 'password':
+                u = self.db.run('select id from auth.users where email=$1 and encrypted_password=extensions.crypt($2, encrypted_password)', b.get('email', ''), b.get('password', ''))
+                if not u: raise err(400, 'invalid_credentials', 'Invalid login credentials')
+                raise Reply(200, self.session(str(u[0][0])))
             if args.get('grant_type') != 'refresh_token': raise err(400, 'unsupported_grant_type', 'unsupported_grant_type')
             f = self.refresh.get(b.get('refresh_token'))
             if not f or not self.db.run('select 1 from auth.users where id=$1', f['uid']): raise err(400, 'refresh_token_not_found', 'Invalid Refresh Token: Refresh Token Not Found')
