@@ -144,3 +144,8 @@ main .post:not(.fs),main .turn .post:not(.fs){height:auto;min-height:0;margin:0 
 #gate .g{width:100%;max-width:360px;padding:24px;text-align:center}#gate h1{margin:0 0 18px;font-size:28px}#gate button{width:100%;padding:13px;font-weight:700}#gate button:disabled{opacity:.45}
 #gate label.ck{display:flex;gap:10px;align-items:flex-start;text-align:left;font-size:13px;margin:10px 0}#gate .ck input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--ac)}#gate a,.acc a{color:inherit}
 #hint{min-height:20px;margin:2px 0 8px;font-size:13px}.ok{color:#5be39a}.bad{color:#ff8f8f}#gate nav.leg,.leg{display:flex;gap:14px;justify-content:center;font-size:12px;opacity:.8;margin:16px 0 0;padding:0}
+/* performance */
+.bubble{content-visibility:auto;contain-intrinsic-size:auto 420px}.post.fs .bubble{content-visibility:visible}
+.lt{display:flex;align-items:center;justify-content:space-between;width:100%;margin:4px 0 14px;padding:12px 14px}.lt i{position:relative;width:44px;height:26px;border-radius:13px;background:#ffffff33}.lt i:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .25s}.lt i.on{background:var(--ac)}.lt i.on:after{transform:translateX(18px)}
+.lite *,.lite *:before,.lite *:after{animation:none!important;transition:none!important}
+.lite .g,.lite button,.lite .bubble,.lite .mini,.lite .hero,.lite .msg,.lite .stats,.lite .av{box-shadow:none}.lite .side button,.lite .side svg{filter:none}.lite .sheet{will-change:auto}
