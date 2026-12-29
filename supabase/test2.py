@@ -7,13 +7,13 @@ def q(s,v='sqlstate'): r=su(f"psql -h {D} -p 5497 -XqAt -v ON_ERROR_STOP=1 -v VE
 STUB="""create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('t.uid',true),'')::uuid $$;
 create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
-create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,unique(bucket_id,name));alter table storage.objects enable row level security;
+create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,metadata jsonb,unique(bucket_id,name));alter table storage.objects enable row level security;
 grant usage on schema auth,public,storage to anon,authenticated;grant all on storage.objects to anon,authenticated;alter default privileges in schema public grant all on tables to anon,authenticated;alter default privileges in schema public grant execute on functions to anon,authenticated;"""
 if __name__=='__main__':
     print(q(STUB) or 'Grundlage ok',q((H/'schema.sql').read_text(),'default') or '| Teil 1 ok');sql=(H/'02_community.sql').read_text();print(q(sql,'default') or 'Teil 2 ok',q(sql,'default') or '| nochmal ok')
     U={n:f'00000000-0000-0000-0000-00000000000{n}' for n in 'abc'}
     for n,x in U.items(): q(f"insert into auth.users values('{x}');insert into public.profiles(id,username,age_ok,privacy_ok) values('{x}','User_{n}',true,true)")
-    bad=0
+    q("update public.profiles set created_at=now()-interval '2 days' where username<>'User_x'");bad=0
     def t(name,who,s,want):
         global bad
         o=q((f"set role authenticated;set t.uid='{U[who]}';" if who else "set role anon;")+s);ok=want in o if want!='' else o==''
@@ -30,6 +30,9 @@ if __name__=='__main__':
     t('globaler Chat','a',"insert into public.messages(body) values('Jo guys')",'');t('privat ohne Freundschaft','a',f"insert into public.messages(peer,body) values('{b}','hi')",'42501');t('folgen','a',f"insert into public.follows(target) values('{b}')",'');t('privat bei einseitigem Folgen','a',f"insert into public.messages(peer,body) values('{b}','hi')",'42501');t('zurückfolgen','b',f"insert into public.follows(target) values('{a}')",'');t('privat unter Freunden','a',f"insert into public.messages(peer,body,media) values('{b}','geheim','{a}/x.jpg')",'')
     t('Empfänger liest','b',f"select public.load_chat('{a}')",'geheim');t('Dritter liest mit (1)','c',f"select jsonb_array_length(public.load_chat('{a}')->'list')",'0');t('Dritter liest mit (2)','c',"select position('geheim' in public.load_chat()::text)",'0');t('Dritter liest Tabelle','c',"select body from public.messages",'42501');t('als anderer schreiben','c',f"insert into public.messages(author,body) values('{a}','fake')",'42501')
     q(f"insert into storage.objects(bucket_id,name) values('chat','{a}/x.jpg'),('posts','{a}/1.jpg')")
+    q("insert into auth.users values('00000000-0000-0000-0000-00000000000d');insert into public.profiles(id,username,age_ok,privacy_ok) values('00000000-0000-0000-0000-00000000000d','Neu_d',true,true)");U['d']='00000000-0000-0000-0000-00000000000d'
+    t('Fake-Konto von heute votet','d',f"insert into public.votes(post,value) values('{p2}',1)",'42501');t('Fake-Konto von heute meldet','d',f"insert into public.reports(kind,target) values('post','{p2}')",'42501')
+    t('riesiger Dateiname','b',f"insert into public.posts(kind,media,thumb) values('shot',array['{b}/'||repeat('x',5000)],'{b}/t')",'42501');t('leerer Dateiname','b',f"insert into public.posts(kind,media,thumb) values('shot',array[null]::text[],'{b}/t')",'42501');t('Pfad mit ../','b',f"insert into public.posts(kind,media,thumb) values('shot',array['{b}/../{a}/1.jpg'],'{b}/t')",'42501')
     f="select count(*) from storage.objects where bucket_id='chat'";t('Chatbild Empfänger','b',f,'1');t('Chatbild Dritter','c',f,'0');t('Postbild','c',"select count(*) from storage.objects where bucket_id='posts'",'1');t('in fremden Ordner hochladen','c',f"insert into storage.objects(bucket_id,name) values('posts','{a}/evil.jpg')",'42501');t('fremde Datei löschen','c',"with x as (delete from storage.objects returning id) select count(*) from x",'0')
     t('Benachrichtigungen','a',"select jsonb_agg(x->>'k' order by x->>'k') from jsonb_array_elements(public.load_notes()) x",'["nc", "nf", "nl"]')
     t('melden','c',f"insert into public.reports(kind,target) values('post','{p1}')",'');t('gemeldeter Post weg','c',"select jsonb_array_length(public.load_feed()->'posts')",'1');t('andere sehen ihn noch','b',"select jsonb_array_length(public.load_feed()->'posts')",'2');t('Meldungen anderer lesen','a',"select count(*) from public.reports",'42501')

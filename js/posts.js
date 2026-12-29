@@ -41,15 +41,17 @@ const votable=p=>{if(!p)return false;if(post_own(p.data)){toast(t('post_own'));r
 const vote=v=>i=>once('vote'+i,async()=>{const p=find(i);if(!votable(p))return;const old=p.data.vote||0,now=old==v?0:v;
 change(i,setVote(now));let end=now,{error}=await drop('votes',mineRow(i));
 if(error)end=old;else if(now){({error}=await add('votes',{post:i,value:now}));if(error)end=0} // alte Stimme ist dann schon weg
-change(i,setVote(end));if(error)toast(Cloud.err(error))});
+change(i,setVote(end));if(error)toast(young(error))});
 Actions.vup=vote(1);
 Actions.vdown=vote(-1);
 Actions.vsup=i=>once('sup',async()=>{if(!votable(find(i)))return;if(Cloud.sup){toast(t('supno'));return}
 Cloud.sup=true;change(i,setSup(true));const {error}=await add('supers',{post:i}),used=error&&error.code=='23505';
-Cloud.sup=!error||used;change(i,setSup(!error));if(error)toast(used?t('supno'):Cloud.err(error))});
+Cloud.sup=!error||used;change(i,setSup(!error));if(error)toast(used?t('supno'):young(error))});
 
 let ready=null; // fertig geladene Dateien, falls das Teilen einen neuen Tipp braucht
-Sheets.share=i=>{const p=find(i);if(!p)return '';const e=encodeURIComponent(location.href),id=esc(p.data.id);
+// In der App gibt es keine Internetadresse zum Teilen, deshalb der Link zur App
+const shareUrl=()=>typeof FH_APP!='undefined'?'https://github.com/lukasgrikowski-debug/FH6-community-/releases/latest/download/FH6-Community.apk':location.href;
+Sheets.share=i=>{const p=find(i);if(!p)return '';const e=encodeURIComponent(shareUrl()),id=esc(p.data.id);
 return `<div class="row">${[['WhatsApp','https://wa.me/?text='],['Telegram','https://t.me/share/url?url='],['X','https://x.com/intent/post?url='],['Facebook','https://www.facebook.com/sharer/sharer.php?u=']].map(a=>`<a href="${a[1]+e}" target="_blank" rel="noopener"><button>${a[0]}</button></a>`).join('')}${chip('file',id,ready&&ready.i==i?t('post_ready'):'Instagram / '+t('file'))}${chip('copy','',t('copy'))}${post_own(p.data)?chip('del',id,ic('del')+' '+t('del')):chip('post_rep',id,t('post_rep'))}</div>`};
 
 Actions.file=(i,b)=>once('file',async()=>{const p=find(i);if(!p)return;if(!navigator.share){toast(t('soon'));return}
@@ -58,12 +60,17 @@ const files=await Promise.all(media.map(async(m,n)=>{const r=await fetch(urls[m]
 await navigator.share({files:ready.files});ready=null}
 catch(e){if(e&&e.name=='NotAllowedError'&&ready&&b.textContent!=t('post_ready')){b.textContent=t('post_ready');return}ready=null;if(!e||e.name!='AbortError')toast(t('soon'))}});
 
+Actions.share=i=>{sheet=sheet=='share:'+i?'':'share:'+i;drawSheet()};
 const gone=i=>{posts=posts.filter(p=>p.data.id!=i);if(sheet=='share:'+i)sheet='';if(tab!='chat')view();else drawSheet()};
 const sure=(b,text)=>{if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent=text;return false};
 Actions.post_rep=(i,b)=>once('rep'+i,async()=>{if(!sure(b,t('post_repsure')))return;
-const {error}=await add('reports',{kind:'post',target:i});if(error&&error.code!='23505'){toast(Cloud.err(error));return}gone(i);toast(t('post_repok'))});
+const {error}=await add('reports',{kind:'post',target:i});if(error&&error.code!='23505'){toast(young(error));return}gone(i);toast(t('post_repok'))});
 Actions.del=(i,b)=>once('del'+i,async()=>{const p=find(i);if(!p||!post_own(p.data)||!sure(b,t('del')+'?'))return;
 const {error}=await drop('posts','id=eq.'+encodeURIComponent(i));if(error){toast(Cloud.err(error));return}gone(i);
 const wipe=()=>Cloud.req('/storage/v1/object/posts',{method:'DELETE',body:{prefixes:[...p.data.media,p.data.thumb]}});
 if((await wipe()).error)setTimeout(wipe,8000)});
 }
+
+// Abstimmen und Melden geht erst mit einem einen Tag alten Konto (old_enough in 02_community.sql)
+addText({de:{post_young:'Abstimmen und Melden geht erst, wenn dein Konto einen Tag alt ist.'},en:{post_young:'You can vote and report once your account is one day old.'}});
+function young(e){return e.code=='42501'?t('post_young'):Cloud.err(e)}

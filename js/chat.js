@@ -84,7 +84,7 @@ async chat_del(i,b){const m=find(i);if(!m)return;if(!b.dataset.sure){b.dataset.s
 b.disabled=true;const {error}=await Cloud.req('/rest/v1/messages?id=eq.'+encodeURIComponent(m.id),{method:'DELETE',prefer:'return=minimal'});b.disabled=false;
 if(error)return toast(Cloud.err(error));if(m.media)Upload.remove('chat',[m.media]);hide(m)},
 async chat_rep(i,b){const m=find(i);if(!m)return;b.disabled=true;const {error}=await Cloud.req('/rest/v1/reports',{method:'POST',body:{kind:'message',target:String(m.id)},prefer:'return=minimal'});b.disabled=false;
-if(error&&error.code!='23505')return toast(Cloud.err(error));hide(m);toast(t('chat_repd'))},
+if(error&&error.code!='23505')return toast(young(error));hide(m);toast(t('chat_repd'))},
 chat_again(k){const p=get(room).pend.find(x=>x.k==k);if(!p||p.state!='fail')return;if(fileBusy)return toast(t('chat_wait'));p.state='wait';paint();return go(room,p)},
 chat_drop:drop});
 

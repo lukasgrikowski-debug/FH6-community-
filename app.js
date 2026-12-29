@@ -5,7 +5,7 @@ const L={de:{chat:'Nachrichten',feed:'Startseite',rank:'Turnier',me:'Profil',set
 en:{chat:'Messages',feed:'Home',rank:'Tournament',me:'Profile',set:'Settings',you:'For you',folg:'Following',fol:'Follow',shot:'Pictures',vid:'Videos',empty:'Nothing here yet. Tap ＋.',pedit:'Edit profile',you2:'You',profs:'Profiles',nohit:'No results',seek:'Searching…',nonet:'Profiles are not reachable right now.',bugt:'Message me on Discord about what is not working. A screenshot helps.',bugno:'The Discord contact is coming soon.',cpn:'Copy name',opdc:'Open Discord',lite:'Smooth mode',banner:'Banner',sayph:'What are you driving?',g_all:'Posts',g_re:'Reposts',g_fav:'Saved',g_liked:'Liked',gnone:'Nothing here yet.',epic:'Edit profile picture',cpic:'Change picture',frame:'Frame',ename:'Edit name',okay:'Done',nclear:'Clear all',nnone:'No notifications',name:'Name',bio:'Bio',pic:'Profile picture',car:'Favorite car',find:'Search cars',bg:'Background',ac:'Accent color',lang:'Language',check:'Checking…',pts:'points',supyes:'1 left this week',supno:'Used this week',week:'Theme of the week',days:'days',join:'Join',dupe:'This picture was already entered.',no:'Rejected: does not fit (car, Forza or theme).',unchecked:'Uploaded without AI check',bug:'Report a bug',com:'Comment',copy:'Copy link',copied:'Copied',soon:'Not possible yet',del:'Delete',note:'Notifications',nl:'You liked a post',nc:'New comment',nf:'Mika follows you (demo)',repost:'Repost',file:'Share file'}};
 let S={name:'Fahrer',bio:'',pic:'',car:'',bg:'#0d1430',ac:'#ff3d9a',lang:'de'},posts=[],db,tab='feed',last='feed',kind='shot',sub='you',user='',sheet='',grid='all',edit=false,folks=false,mode='',loud=true;
 try{Object.assign(S,JSON.parse(localStorage.getItem('fh6')||'{}'))}catch(e){}
-S.follow=S.follow||[];S.notes=S.notes||[{k:'nf',new:1}];
+delete S.follow;delete S.notes;
 const t=k=>L[S.lang][k];
 // Erweiterungen aus js/: eigene Knöpfe, Fenster und Texte
 const Actions={},Sheets={},addText=x=>{Object.assign(L.de,x.de);Object.assign(L.en,x.en)};
@@ -57,13 +57,13 @@ function score(d){return (d.vote||0)*10+(d.sup!=null?50:0)}
 const TH=[0,50,120,220,350,500,700,1000];
 function total(){return Math.max(0,posts.filter(mine_).reduce((a,p)=>a+score(p.data),0))}
 function rankCard(){const pts=total(),n=TH.filter(x=>pts>=x).length-1,gem=(r,i,c)=>`<div class="gem ${c||''}" style="background:linear-gradient(150deg,#fff,${r[1]} 55%)">${i==7?'★':i+1}</div>`;
-return `<div class="g card" id="rc"><div class="row">${gem(ranks[n],n,'now')}<div><b>${ranks[n][0]}</b><br><small>${pts} ${t('pts')}${n<7?' / '+TH[n+1]:''}</small></div></div><div class="prog"><i style="width:${n<7?(pts-TH[n])/(TH[n+1]-TH[n])*100:100}%"></i></div><div class="rk">${ranks.map((r,i)=>`<div style="opacity:${i<=n?1:.45}">${gem(r,i)}${r[0]}<br>${TH[i]}</div>`).join('')}</div><p><small>▲ +10 · ▼ −10 · Super +50 (${S.sup==week()?t('supno'):t('supyes')})</small></p></div>`}
+return `<div class="g card" id="rc"><div class="row">${gem(ranks[n],n,'now')}<div><b>${ranks[n][0]}</b><br><small>${pts} ${t('pts')}${n<7?' / '+TH[n+1]:''}</small></div></div><div class="prog"><i style="width:${n<7?(pts-TH[n])/(TH[n+1]-TH[n])*100:100}%"></i></div><div class="rk">${ranks.map((r,i)=>`<div style="opacity:${i<=n?1:.45}">${gem(r,i)}${r[0]}<br>${TH[i]}</div>`).join('')}</div><p><small>▲ +10 · ▼ −10 · Super +50 (${Cloud.sup?t('supno'):t('supyes')})</small></p></div>`}
 function mine_(p){return p.data.comp&&p.data.week==week()}
 function arena(){const left=T0+(week()+1)*WEEK-Date.now();
 return `<div class="hero" style="background:${GR[cat]}"><small>${t('week')}</small><h2>${theme_()[S.lang]}</h2><span class="pill">${Math.floor(left/864e5)} ${t('days')} ${Math.floor(left/36e5)%24} h</span><button class="go" data-a="up">${t('join')}</button></div>
 ${THEMES.map((x,k)=>k==cat?'':`<button class="mini" data-a="cat" data-i="${k}" style="background:${GR[k]}"><b>${x[S.lang]}</b><span>›</span></button>`).join('')}
 ${rankCard()}
-<div class="turn">${posts.filter(p=>mine_(p)&&(p.data.cat||0)==cat).map(post).join('')||`<p>${t('empty')}</p>`}</div>`}
+<div class="turn">${posts.filter(p=>mine_(p)&&(p.data.cat||0)==cat).map(post).join('')||`<p>${emptyText()}</p>`}</div>`}
 const FR=[['','Ohne','None'],['neon','Neon','Neon'],['fire','Feuer','Fire'],['ice','Eis','Ice'],['gold','Gold','Gold'],['rain','Regenbogen','Rainbow'],['nitro','Nitro','Nitro'],['tacho','Tacho','Tacho']],FA=[['sakura','Kirschblüte','Sakura'],['bolt','Donner','Thunder'],['dragon','Drachengeist','Dragon'],['fox','Geisterfuchs','Spirit fox'],['manga','Speedlines','Speed lines'],['racer','Chibi-Racer','Chibi racer'],['mech','Schrauberin Pixi','Pixi the mechanic'],['coon','Samurai Mochi','Mochi the samurai'],['luma','Sternenhexe Luma','Luma the star witch'],['korvin','Klingenrabe Korvin','Korvin the blade raven']],FU=[['varg','Blutmond Varg','Blood moon Varg'],['morv','Aschekönig Morvath','Ash king Morvath'],['vael','Seelenernter Vael','Soul reaper Vael']];
 const DECO=(()=>{const pt=(a,r)=>[60+r*Math.cos(a*Math.PI/180),60+r*Math.sin(a*Math.PI/180)].map(n=>n.toFixed(1)).join(' '),arc=(a,b,r)=>`M${pt(a,r)}A${r} ${r} 0 ${b-a>180?1:0} 1 ${pt(b,r)}`;
 const petal=(a,r,k,c)=>`<path transform="translate(${pt(a,r)}) rotate(${a*2}) scale(${k})" d="M0 6C-6 2-5-5-1.500-6L0-4 1.500-6C5-5 6 2 0 6Z" fill="${c}"/>`;
@@ -119,14 +119,14 @@ function picker(k){const h=toHsl(S[k]),de=S.lang=='de';return `<div class="row">
 const field=(k,label,type)=>`<label>${label}<input type="${type||'text'}" data-s="${k}" value="${esc(S[k])}"></label>`;
 const GT=['all','re','fav','liked'];
 function gridHtml(){const mine=posts.filter(p=>grid=='all'||p.data[grid]);return mine.length?`<div class="grid">${mine.map(p=>`<figure class="th" data-a="go" data-i="${p.data.id}"><img src="${p.tu||(p.data.kind=='shot'?p.urls[0]:'')}" alt="${esc(p.data.text||'')}">${p.data.kind=='vid'?'<i>▶</i>':p.urls.length>1?`<i>${p.urls.length}</i>`:''}</figure>`).join('')}</div>`:`<p class="none">${t('gnone')}</p>`}
-function profile(){const likes=posts.filter(p=>p.data.liked).length,rk=ranks[TH.filter(x=>total()>=x).length-1];
+function profile(){const likes=posts.filter(p=>p.data.author==S.uid).reduce((a,p)=>a+p.data.likes,0),rk=ranks[TH.filter(x=>total()>=x).length-1];
 return `<div class="ban" style="${S.banner?`background-image:url(${S.banner})`:''}"></div>
 <div class="ptop"><div class="pf"><button data-a="picview" aria-label="${t('pic')}" style="background:none;padding:0;border-radius:50%">${av('big',1)}</button><button class="pen" data-a="picmenu" aria-label="${t('epic')}">${ic('pen')}</button></div><button class="say g" data-a="pedit" data-i="status"><span id="p-status" class="${S.status?'':'ph'}">${esc(S.status||t('sayph'))}</span></button></div>
 <div class="nm">${edit=='name'?`<input data-s="name" id="nmi" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(S.name)}" aria-label="${t('name')}"><button class="pen pri" data-a="edit" data-i="name" aria-label="OK">✓</button>`:`<h2>${esc(S.name)}</h2><button class="pen" data-a="edit" data-i="name" aria-label="${t('ename')}">${ic('pen')}</button>`}</div>
 <div class="row sub"><span class="hd">@${esc(S.name.toLowerCase().replace(/\s+/g,'_'))}</span><span class="bdg g"><i class="gem" style="background:linear-gradient(150deg,#fff,${rk[1]} 55%)"></i>${rk[0]}</span><span class="bdg g" id="p-car" ${S.car?'':'hidden'}>${esc(S.car)}</span></div>
 <p class="bio" id="p-bio">${esc(S.bio)}</p>
 <button class="ped" data-a="pedit">${ic('pen')} ${t('pedit')}</button>
-<div class="stats"><button data-a="people"><b>${S.follow.length}</b>${t('folg')} ›</button><span><b>0</b>Follower</span><span><b>${likes}</b>Likes</span></div>
+<div class="stats"><button data-a="people" data-i="follow"><b data-pf="follow">${counts().follow}</b>${t('folg')} ›</button><button data-a="people" data-i="followers"><b data-pf="followers">${counts().followers}</b>Follower ›</button><span><b>${likes}</b>Likes</span></div>
 <div class="gtabs">${GT.map(k=>`<button class="${grid==k?'cur':''}" data-a="grid" data-i="${k}">${t('g_'+k)}</button>`).join('')}<i id="gul" style="transform:translateX(${GT.indexOf(grid)*100}%)"></i></div>
 <div id="gw">${gridHtml()}</div>`}
 function editor(){return `<h3>${t('pedit')}</h3><label>${t('banner')}</label><div class="row"><button data-a="ban">${t('cpic')}</button>${S.banner?`<button data-a="bandel">${t('del')}</button>`:''}</div><label>Status<input id="e-status" data-s="status" maxlength="60" value="${esc(S.status||'')}" placeholder="${t('sayph')}"></label><label>${t('bio')}<textarea data-s="bio" rows="3" maxlength="200">${esc(S.bio)}</textarea></label><label>${t('car')}<input id="q" placeholder="${t('find')}"></label><div class="row" id="cars"></div>`}
@@ -134,7 +134,7 @@ function toData(f,w){return new Promise(res=>{const u=URL.createObjectURL(f),im=
 function carList(q){const c=$('cars');if(c)c.innerHTML=cars.filter(x=>x.toLowerCase().includes(q.toLowerCase())).map(x=>chip('car',x,x,S.car==x)).join('')}
 function view(){const m=$('m'),y=m.scrollTop,same=last==tab;theme();m.className='';
 $('tb').innerHTML=tab=='feed'?bar():'';
-if(tab=='feed'){m.className='feed';m.innerHTML=list(false)||`<p class="none">${t('empty')}</p>`}
+if(tab=='feed'){m.className='feed';m.innerHTML=list(false)||`<p class="none">${emptyText()}</p>`}
 if(tab=='rank')m.innerHTML=arena();
 if(tab=='chat'){m.innerHTML=`<h1 class="head">${S.lang=='de'?'Nachrichtenzentrale':'Message Center'}</h1>`+chat();if(room){m.className='chat';m.querySelector('.msgs').scrollTop=1e9}}
 if(tab=='me'){m.innerHTML=folks?people():profile();carList('')}
@@ -149,14 +149,12 @@ function closeSheet(s){const el=s.firstElementChild;if(!el||el.dataset.out)retur
 function drawSheet(){const s=$('sh'),[k,i]=sheet.split(':'),p=posts.find(x=>x.data.id==i);if(!k){closeSheet(s);return}
 if(k=='pv'){s.innerHTML=`<div class="modal" role="dialog"><div class="g box">${S.pic?`<img src="${S.pic}" alt="${t('pic')}">`:av('huge')}${chip('close','','✕')}</div></div>`;return}
 if(k=='clr'){s.innerHTML=`<div class="sheet g picker">${picker(i)}</div>`;setColor(i,S[i],true);return}
-let h='';if(k=='cap')h=`<textarea id="cap" rows="3" maxlength="200" placeholder="${S.lang=='de'?'Caption, z. B. Porsche GT3 RS':'Caption, e.g. Porsche GT3 RS'}" aria-label="Caption"></textarea><button class="pri" data-a="post">${S.lang=='de'?'Posten':'Post'} (${pend.x.length})</button>`;if(k=='note')h=(S.notes.length?`<button class="nclear" data-a="nclear">${t('nclear')}</button>`:'')+`<h3>${t('note')}</h3>`+(S.notes.length?'':`<p>${t('nnone')}</p>`)+S.notes.map(n=>`<div class="row" style="margin-bottom:10px"><span class="ic" style="background:${{nf:'#00a8f0',nl:'#ff3b72',nc:'#6a35f5'}[n.k]}">${ic({nf:'user',nl:'like',nc:'com'}[n.k])}</span>${t(n.k)}</div>`).join('');
+let h='';if(k=='cap')h=`<textarea id="cap" rows="3" maxlength="200" placeholder="${S.lang=='de'?'Caption, z. B. Porsche GT3 RS':'Caption, e.g. Porsche GT3 RS'}" aria-label="Caption"></textarea><button class="pri" data-a="post">${S.lang=='de'?'Posten':'Post'} (${pend.x.length})</button>`;
 if(Object.hasOwn(Sheets,k))h=Sheets[k](i);
 if(k=='pe')h=editor();
 if(k=='pr')h=profSheet(i);
 if(k=='bug')h=`<h3>${t('bug')}</h3>${DISCORD?`<p>${t('bugt')}</p><p class="dcn">${esc(DISCORD)}</p><div class="row"><button data-a="cpdc">${t('cpn')}</button><a href="https://discord.com/channels/@me" target="_blank" rel="noopener"><button class="pri">${t('opdc')}</button></a></div>`:`<p>${t('bugno')}</p>`}`;
 if(k=='pm')h=`<button class="nclear pri" data-a="pic">${t('cpic')}</button>${[[t('frame')+' · Aura',FU],['Anime',FA],[S.lang=='de'?'Klassisch':'Classic',FR]].map(q=>`<h3>${q[0]}</h3><div class="frs">${q[1].map(f=>`<button class="${(S.frame||'')==f[0]?'sel':''}" data-a="frame" data-i="${f[0]}">${av('',1,f[0])}<span>${f[S.lang=='de'?1:2]}</span></button>`).join('')}</div>`).join('')}`;
-if(k=='com')h=p.data.c.map(c=>`<p><b>${esc(S.name)}</b> ${esc(c)}</p>`).join('')+`<input id="c" placeholder="${t('com')}" aria-label="${t('com')}">${chip('send',i,ic('share'),true)}`;
-if(k=='share'){const e=encodeURIComponent(location.href);h=`<div class="row">${[['WhatsApp','https://wa.me/?text='],['Telegram','https://t.me/share/url?url='],['X','https://x.com/intent/post?url='],['Facebook','https://www.facebook.com/sharer/sharer.php?u=']].map(a=>`<a href="${a[1]+e}" target="_blank" rel="noopener"><button>${a[0]}</button></a>`).join('')}${chip('file',i,'Instagram / '+t('file'))}${chip('copy','',t('copy'))}${chip('del',i,ic('del')+' '+t('del'))}</div>`}
 const was=s.querySelector('.sheet:not(.out)'),sc=was?was.scrollTop:0;s.innerHTML=`<div class="sheet g${was?' still':''}">${chip('close','','✕')}${h}</div>`;if(k=='pe')carList('');s.firstElementChild.scrollTop=sc}
 let io;
 function watch(){io&&io.disconnect();const vis=new Set();let cur;io=new IntersectionObserver(es=>{es.forEach(e=>e.intersectionRatio>.6?vis.add(e.target):vis.delete(e.target));const all=[...document.querySelectorAll('.post video')],v=all.find(x=>vis.has(x));all.forEach(x=>x!=v&&x.pause());if(v&&v!=cur){v.muted=!loud;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{});loud=false;sides()})}cur=v},{threshold:[0,.6]});document.querySelectorAll('.post video').forEach(v=>io.observe(v))}
@@ -183,27 +181,14 @@ if(a=='frame'){S.frame=i;save();view();return}
 if(a=='picview'){sheet='pv';drawSheet();return}
 if(a=='pic'){sheet='';drawSheet()}
 if(a=='up'||a=='pic'||a=='ban'){mode=a;const img=a!='up'||tab=='rank'||kind=='shot';f.accept=img?'image/*':'video/*';f.multiple=a=='up'&&img;f.value='';f.click();return}
-if(a=='vup'||a=='vdown'||a=='vsup'){const d=p.data;if(a=='vsup'){if(S.sup==week()){toast(t('supno'));return}d.sup=S.sup=week();save()}else{const v=a=='vup'?1:-1;d.vote=d.vote==v?0:v}store(p);sides();const c=$('rc');if(c)c.outerHTML=rankCard();return}
-if(a=='like'||a=='fav'||a=='re'){const k=a=='like'?'liked':a;p.data[k]=!p.data[k];store(p);if(a=='like'&&p.data.liked){S.notes.unshift({k:'nl',new:1});save()}
-if(tab=='feed'||a=='fav'){sides();bell();drawSheet();return}}
-else if(a=='com'||a=='share'){sheet=sheet==a+':'+i?'':a+':'+i;drawSheet();return}
-else if(a=='send'){const v=$('c').value.trim();if(!v)return;p.data.c.push(v);store(p);S.notes.unshift({k:'nc',new:1});save();sides();bell();drawSheet();return}
-else if(a=='bell'){sheet=sheet=='note'?'':'note';S.notes.forEach(n=>n.new=0);save();bell();drawSheet();return}
-else if(a=='close'){sheet='';drawSheet();return}
-else if(a=='file'){try{await navigator.share({files:blobs(p.data).map((x,n)=>new File([x],x.name||'fh6-'+n,{type:x.type}))})}catch(e){b.textContent=t('soon')}return}
-else if(a=='copy'){try{await navigator.clipboard.writeText(location.href);b.textContent=t('copied')}catch(e){b.textContent=location.href}return}
-else if(a=='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent=t('del')+'?';return}posts=posts.filter(x=>x!=p);try{tx().delete(+i)}catch(e){}sheet=''}
+if(a=='close'){sheet='';drawSheet();return}
+else if(a=='copy'){try{await navigator.clipboard.writeText(shareUrl());b.textContent=t('copied')}catch(e){b.textContent=shareUrl()}return}
 else if(a=='tab'){edit='';tab=i;room='';user='';folks=false;sheet=''}else if(a=='people'){folks=!folks;user=''}
 else if(a=='go'){$('se').value='';if(p.data.comp)cat=p.data.cat||0;tab=p.data.comp?'rank':'feed';sub='you';user='';kind=p.data.kind;view();$('s'+i)?.parentNode.scrollIntoView();return}
-else if(a=='room'){room=i;view();$('m').scrollTop=1e9;return}
-else if(a=='msend'){const v=$('mt').value.trim();if(v)addMsg({text:v});return}
 else if(a=='post'){publish($('cap').value.trim());return}
 else if(a=='cat'){cat=+i;view();$('m').scrollTo({top:0,behavior:'smooth'});if(!calm()){const h=document.querySelector('.hero');h.animate([{height:'56px',opacity:.6,transform:'scale(.94)'},{height:h.offsetHeight+'px',opacity:1,transform:'none'}],{duration:900,easing:'cubic-bezier(.22,1,.36,1)'})}return}else if(a=='sub')sub=i;else if(a=='kind'){kind=i;$('m').scrollTop=0}else if(a=='user')user=i;else if(a=='grid'){const o=GT.indexOf(grid),n=GT.indexOf(i),w=$('gw');if(o==n)return;grid=i;document.querySelectorAll('.gtabs button').forEach(x=>x.className=x.dataset.i==i?'cur':'');$('gul').style.transform=`translateX(${n*100}%)`;w.innerHTML=gridHtml();if(!calm())w.animate([{opacity:0,transform:`translateX(${(n>o?1:-1)*24}px)`},{opacity:1,transform:'none'}],{duration:500,easing:'cubic-bezier(.22,1,.36,1)'});return}else if(a=='edit'){if(edit=='name'&&!await Account.rename($('nmi').value))return;edit=edit==i?'':i;if(!S.name.trim()){S.name='Fahrer';save()}view();const x=$(edit=='name'?'nmi':edit=='bio'?'bioi':'');if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}return}
-else if(a=='follow'){S.follow=S.follow.includes(user)?S.follow.filter(x=>x!=user):[...S.follow,user];save()}
 else if(a=='car'){S.car=S.car==i?'':i;save();carList($('q').value);const c=$('p-car');if(c){c.textContent=S.car;c.hidden=!S.car}return}
-else if(a=='nclear'){S.notes=[];save();bell();drawSheet();return}
 else if(a=='bug'){sheet=sheet=='bug'?'':'bug';drawSheet();return}
-else if(a=='prof'){sheet='pr:'+i;drawSheet();return}
 else if(a=='cpdc'){try{await navigator.clipboard.writeText(DISCORD);b.textContent=t('copied')}catch(e){}return}
 view()});
 document.addEventListener('input',e=>{const c=e.target.dataset.c;if(c)return setColor(c,toHex(+$('c-h').value,+$('c-s').value,+$('c-l').value));if(e.target.id=='se')return search();if(e.target.id=='q')return carList(e.target.value);const k=e.target.dataset.s;if(!k||k=='name')return;S[k]=e.target.value;save();const pe=$('p-'+k);if(pe){pe.textContent=S[k]||(k=='status'?t('sayph'):'');pe.classList.toggle('ph',k=='status'&&!S[k])}k=='lang'?view():theme()});
@@ -215,7 +200,4 @@ function publish(text){if(!pend)return;const {x,comp,c,k}=pend;pend=null;sheet='
 if(comp&&x.some(n=>posts.some(p=>p.data.comp&&blobs(p.data).some(o=>o.size==n.size)))){toast(t('dupe'));return}toast(comp?'':t('check'));
 (async()=>{const ok=comp?true:await allowed(x,k=='vid');if(ok===false){toast(t('no'));return}
 const d={id:Date.now(),kind:k,blobs:x,comp,text,liked:false,c:[]};d.week=week();d.cat=c;d.thumb=await shrink(x[0],k=='vid');const p=wrap(d);posts.unshift(p);store(p);toast(ok?'':t('unchecked'));view();$('m').scrollTop=0})()};
-function startApp(){
-view();
-try{const r=indexedDB.open('fh6',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'});r.onsuccess=()=>{db=r.result;const q=db.transaction('p').objectStore('p').getAll();q.onsuccess=async()=>{msgs=q.result.filter(d=>d.room).map(d=>({...d,url:d.blob?URL.createObjectURL(d.blob):''}));posts=q.result.filter(d=>!d.room).reverse().map(wrap);view();let n=0;for(const p of posts)if(!p.data.thumb){const b=await shrink(blobs(p.data)[0],p.data.kind=='vid');if(b){p.data.thumb=b;p.tu=URL.createObjectURL(b);store(p);n++}}if(n&&tab=='me')view()}}}catch(e){}
-}
+function startApp(){view();Cloud.start()}

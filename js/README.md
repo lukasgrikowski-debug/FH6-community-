@@ -1,6 +1,6 @@
 # Module für die gemeinsamen Inhalte
 
-Klassische Skripte ohne Bundler, geladen nach `app.js` in dieser Reihenfolge: core, upload, posts, comments, chat, profiles, notes, dann `auth.js`.
+Klassische Skripte ohne Bundler, geladen nach `app.js` in dieser Reihenfolge: core, video, upload, posts, comments, chat, profiles, notes, dann `auth.js`.
 Alle teilen sich den globalen Bereich von `app.js` (S, posts, t(), $(), esc(), ic(), chip(), av(), toast(), view(), drawSheet(), sides(), sheet, tab, room, grid, cat, kind, calm(), when()).
 Eine `function name(){}` in einem Modul ersetzt die gleichnamige Funktion aus `app.js`.
 

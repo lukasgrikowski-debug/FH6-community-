@@ -1,3 +1,4 @@
 android/out/
 *.jks
 android/assets/
+__pycache__/

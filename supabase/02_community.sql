@@ -42,6 +42,7 @@ create table if not exists public.follows (who uuid default auth.uid() reference
 create table if not exists public.messages (id bigint generated always as identity primary key, author uuid not null default auth.uid() references public.profiles (id) on delete cascade, peer uuid references public.profiles (id) on delete cascade, body text not null default '' check (char_length(body) <= 1000), media text not null default '', created_at timestamptz not null default now(), check (btrim(body) <> '' or media <> ''));
 create index if not exists messages_new on public.messages (peer, id desc);
 create table if not exists public.reports (id bigint generated always as identity primary key, who uuid not null default auth.uid() references public.profiles (id) on delete cascade, kind text not null check (kind in ('post','comment','message','profile')), target text not null check (char_length(target) <= 40), created_at timestamptz not null default now(), unique (who, kind, target));
+create index if not exists reports_target on public.reports (kind, target);
 
 -- Prüfungen, die mehr sehen müssen als der einzelne Nutzer.
 create or replace function public.can_vote(p uuid) returns boolean language sql stable security definer set search_path = '' as
@@ -161,3 +162,23 @@ drop policy if exists "fh6 löschen" on storage.objects;
 create policy "fh6 hochladen" on storage.objects for insert to authenticated with check (bucket_id in ('posts','chat') and split_part(name, '/', 1) = (select auth.uid())::text and exists (select 1 from public.profiles where id = (select auth.uid())));
 create policy "fh6 ansehen" on storage.objects for select to authenticated using (bucket_id = 'posts' or (bucket_id = 'chat' and (split_part(name, '/', 1) = (select auth.uid())::text or public.chat_file(name))));
 create policy "fh6 löschen" on storage.objects for delete to authenticated using (bucket_id in ('posts','chat') and split_part(name, '/', 1) = (select auth.uid())::text);
+
+-- Nachgeschärft nach der Sicherheitsprüfung: Dateinamen, Speichergrenzen, Fake-Konten, abgeschlossene Wochen.
+create or replace function public.own_files(f text[]) returns boolean language sql stable set search_path = '' as
+$$ select coalesce(bool_and(coalesce(x ~ ('^' || auth.uid()::text || '/[A-Za-z0-9._-]{1,80}$'), false)), false) from unnest(f) x $$;
+create index if not exists messages_media on public.messages (media) where media <> '';
+create or replace function public.chat_file(f text) returns boolean language sql stable security definer set search_path = '' as
+$$ select exists (select 1 from public.messages where media = f and media <> '' and (peer is null or peer = auth.uid() or author = auth.uid())) $$;
+create index if not exists messages_author on public.messages (author, created_at);
+create index if not exists comments_author on public.comments (author, created_at);
+alter policy "eigene löschen" on public.votes using (who = (select auth.uid()) and public.can_vote(post));
+create or replace function public.old_enough() returns boolean language sql stable security definer set search_path = '' as
+$$ select exists (select 1 from public.profiles where id = auth.uid() and created_at < now() - interval '1 day') $$;
+revoke all on function public.old_enough() from public, anon; grant execute on function public.old_enough() to authenticated;
+alter policy "eigene anlegen" on public.votes with check (who = (select auth.uid()) and public.can_vote(post) and public.old_enough());
+alter policy "eigene anlegen" on public.supers with check (who = (select auth.uid()) and public.can_vote(post) and public.old_enough());
+alter policy "eigene anlegen" on public.reports with check (who = (select auth.uid()) and public.old_enough());
+create or replace function public.has_room() returns boolean language sql stable security definer set search_path = '' as
+$$ select coalesce(sum((metadata->>'size')::bigint), 0) < 900000000 and coalesce(sum((metadata->>'size')::bigint) filter (where split_part(name, '/', 1) = auth.uid()::text), 0) < 100000000 and count(*) filter (where split_part(name, '/', 1) = auth.uid()::text) < 300 from storage.objects where bucket_id in ('posts','chat') $$;
+revoke all on function public.has_room() from public, anon; grant execute on function public.has_room() to authenticated;
+alter policy "fh6 hochladen" on storage.objects with check (bucket_id in ('posts','chat') and split_part(name, '/', 1) = (select auth.uid())::text and exists (select 1 from public.profiles where id = (select auth.uid())) and (select public.has_room()));

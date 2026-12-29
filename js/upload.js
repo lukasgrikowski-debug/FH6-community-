@@ -1,8 +1,8 @@
 // Hochladen: Originaldateien ohne Neuberechnung. Metadaten (GPS, Gerät, Aufnahmezeit) werden immer entfernt.
-addText({de:{up_run:'Lädt hoch',up_done:'Hochgeladen',up_big:'Zu groß, höchstens 50 MB pro Datei:',up_many:'Höchstens 10 Bilder pro Post.',up_one:'Bitte nur ein Video pro Post.',up_type:'Dieses Format geht nicht, nimm JPG, PNG, WebP, GIF oder MP4:',up_meta:'Standort und Kameradaten ließen sich nicht sicher entfernen. Die Datei wurde nicht hochgeladen.',up_shot:'Hier gehen nur Bilder.',up_vid:'Hier gehen nur Videos.',up_empty:'Datei ist leer oder nicht lesbar:',up_busy:'Warte kurz, es wird noch hochgeladen.',up_dupe:'Dieses Bild war schon im Turnier.',up_fail:'Hochladen fehlgeschlagen. Versuch es nochmal.'},
-en:{up_run:'Uploading',up_done:'Uploaded',up_big:'Too large, 50 MB per file at most:',up_many:'10 pictures per post at most.',up_one:'Only one video per post, please.',up_type:'This format is not supported, use JPG, PNG, WebP, GIF or MP4:',up_meta:'Location and camera data could not be removed safely. The file was not uploaded.',up_shot:'Only pictures work here.',up_vid:'Only videos work here.',up_empty:'File is empty or unreadable:',up_busy:'Please wait, still uploading.',up_dupe:'This picture was already in the tournament.',up_fail:'Upload failed. Please try again.'}});
+addText({de:{up_run:'Lädt hoch',up_done:'Hochgeladen',up_big:'Die Datei ist zu groß.',up_many:'Höchstens 10 Bilder pro Post.',up_one:'Bitte nur ein Video pro Post.',up_type:'Dieses Format geht nicht, nimm JPG, PNG, WebP, GIF oder MP4:',up_meta:'Standort und Kameradaten ließen sich nicht sicher entfernen. Die Datei wurde nicht hochgeladen.',up_shot:'Hier gehen nur Bilder.',up_vid:'Hier gehen nur Videos.',up_empty:'Datei ist leer oder nicht lesbar:',up_busy:'Warte kurz, es wird noch hochgeladen.',up_dupe:'Dieses Bild war schon im Turnier.',up_fail:'Hochladen fehlgeschlagen. Versuch es nochmal.'},
+en:{up_run:'Uploading',up_done:'Uploaded',up_big:'The file is too large.',up_many:'10 pictures per post at most.',up_one:'Only one video per post, please.',up_type:'This format is not supported, use JPG, PNG, WebP, GIF or MP4:',up_meta:'Location and camera data could not be removed safely. The file was not uploaded.',up_shot:'Only pictures work here.',up_vid:'Only videos work here.',up_empty:'File is empty or unreadable:',up_busy:'Please wait, still uploading.',up_dupe:'This picture was already in the tournament.',up_fail:'Upload failed. Please try again.'}});
 const Upload=(()=>{
-const MAX=52428800;
+const MAX=52428800,RAW=800e6;
 // Endung je erlaubtem Typ. HEIC und AVIF fehlen absichtlich: Sie lassen sich hier nicht sicher bereinigen.
 const EXT={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','video/x-matroska':'mkv','video/3gpp':'3gp'};
 const ALIAS={jpeg:'image/jpeg',jfif:'image/jpeg',m4v:'video/mp4','image/jpg':'image/jpeg','image/pjpeg':'image/jpeg','video/x-m4v':'video/mp4'};
@@ -10,7 +10,8 @@ for(const k in EXT)ALIAS[EXT[k]]=k;
 // Erlaubter Typ oder ''. Manche Handys liefern keinen Typ, dann zählt die Endung.
 function type(b){const m=(b.type||'').toLowerCase().split(';')[0].trim();if(EXT[m])return m;if(ALIAS[m])return ALIAS[m];
 return !m||m=='application/octet-stream'?ALIAS[(b.name||'').toLowerCase().split('.').pop()]||'':''}
-const problem=b=>!b.size?'up_empty':!type(b)?'up_type':b.size>MAX?'up_big':'';
+// Videos dürfen vorher größer sein, sie werden noch umgerechnet (js/video.js)
+const problem=b=>!b.size?'up_empty':!type(b)?'up_type':b.size>(type(b).startsWith('video')?RAW:MAX)?'up_big':'';
 
 const ascii=(a,p,s)=>{for(let i=0;i<s.length;i++)if(a[p+i]!=s.charCodeAt(i))return false;return true};
 // Drehung aus einem EXIF-Block, 1 = normal oder nicht lesbar
@@ -91,7 +92,8 @@ return new Blob(r[0],{type:r[1]})}
 async function remove(bucket,paths){paths=paths.filter(Boolean);if(!paths.length)return{data:null,error:null};
 return Cloud.req('/storage/v1/object/'+bucket,{method:'DELETE',body:{prefixes:paths}})}
 // Entfernt Metadaten immer selbst. Fehler: {code:'up_...'} vor dem Senden, sonst der Fehler von Cloud.req.
-async function file(bucket,blob){const bad=problem(blob);if(bad)return{path:'',error:{status:0,code:bad,offline:false}};
+async function file(bucket,blob,say){const bad=problem(blob);if(bad)return{path:'',error:{status:0,code:bad,offline:false}};
+if(type(blob).startsWith('video')){try{blob=await Video.prepare(blob,say)}catch(e){return{path:'',error:e&&e.code?e:{status:0,code:'vid_no',offline:false}}}if(blob.size>MAX)return{path:'',error:{status:0,code:'up_big',offline:false}}}
 const m=type(blob);let b;try{b=await clean(blob)}catch(e){return{path:'',error:{status:0,code:'up_meta',offline:false}}}const mime=type(b)||m,path=`${S.uid}/${crypto.randomUUID()}.${EXT[mime]}`;
 const {error}=await Cloud.req(`/storage/v1/object/${bucket}/${path}`,{method:'POST',raw:b,type:mime});
 // Die Antwort kann verloren gehen, obwohl die Datei ankam
@@ -115,7 +117,7 @@ pend=job;sheet='cap';drawSheet();const e=$('cap');if(e)e.value=text;hint(m)};
 const text_=e=>e.code=='23505'?t('up_dupe'):L[S.lang][e.code]||Cloud.err(e)||t('up_fail');
 Upload.busy=true;
 (async()=>{const paths=[];let keep=false;
-const put=async b=>{const r=await Upload.file('posts',b);if(r.error)throw r.error;paths.push(r.path);return r.path};
+const put=async b=>{const r=await Upload.file('posts',b,z=>stay(`${t('vid_run')} ${Math.round(z*100)} %`));if(r.error)throw r.error;paths.push(r.path);return r.path};
 try{stay(`${t('up_run')} 1/${x.length}`);
 let sig='';if(comp){const h=await crypto.subtle.digest('SHA-256',await (await Upload.clean(x[0]).catch(()=>{throw {status:0,code:'up_meta'}})).arrayBuffer());sig=[...new Uint8Array(h)].map(n=>n.toString(16).padStart(2,'0')).join('')}
 const small=await shrink(x[0],vid)||await blank();

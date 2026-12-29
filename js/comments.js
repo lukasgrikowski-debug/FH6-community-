@@ -54,7 +54,7 @@ async function act(id,del){const i=openId();if(!i||acting.has(id))return;if(sure
 acting.add(id);ask('');
 const {error}=del?await Cloud.req('/rest/v1/comments?id=eq.'+encodeURIComponent(id),{method:'DELETE',prefer:'return=minimal'}):await Cloud.req('/rest/v1/reports',{method:'POST',body:{kind:'comment',target:id},prefer:'return=minimal'});
 acting.delete(id);
-if(error&&(del||error.code!='23505')){toast(Cloud.err(error));return}
+if(error&&(del||error.code!='23505')){toast(young(error));return}
 run++; // ältere Antworten enthalten den Kommentar noch
 const l=rows(i)||seen[i]||[],p=find(i);if(l.some(c=>c.id==id))setRows(i,l.filter(c=>c.id!=id),Math.max(0,(p&&p.data.cn||l.length)-1));
 draw();if(!del)toast(t('com_reped'))}

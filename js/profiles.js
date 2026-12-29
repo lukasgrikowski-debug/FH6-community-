@@ -34,7 +34,7 @@ Sheets.pr=id=>{const p=Cloud.person(id),own=id==S.uid,l=own?[]:posts.filter(x=>x
 return `<div class="pcard">${pAv(p,'big')}<h2>${esc(p.username)}</h2>${p.status?`<p><em>${esc(p.status)}</em></p>`:''}${p.bio?`<p class="bio">${esc(p.bio)}</p>`:''}${p.car?`<span class="bdg g">${esc(p.car)}</span>`:''}</div>`+(own?'':`<div id="pf-act" data-id="${esc(id)}">${pfAct(id)}</div>${l.length?`<h3>${t('prof_posts')}</h3><div class="grid pf-grid">${l.map(x=>`<figure class="th" data-a="go" data-i="${esc(x.data.id)}">${pfThumb(x)}${x.data.kind=='vid'?'<i>▶</i>':x.urls.length>1?`<i>${x.urls.length}</i>`:''}</figure>`).join('')}</div>`:''}<button class="pf-rep" data-a="profrep" data-i="${esc(id)}"${pfDone.has(id)?' disabled':''}>${t(pfDone.has(id)?'prof_done':pfSure==id?'prof_sure':'prof_rep')}</button>`)};
 // app.js zeichnet 'pr' über profSheet
 function profSheet(id){return Sheets.pr(id)}
-Actions.prof=i=>{if(!i)return;pfSure='';sheet='pr:'+i;drawSheet();const s=$('sh').firstElementChild;if(s)s.scrollTop=0};
+Actions.prof=i=>{if(!i)return;pfSure='';sheet='pr:'+i;drawSheet();Cloud.refresh().then(()=>pfSync(i));const s=$('sh').firstElementChild;if(s)s.scrollTop=0};
 // Ein Post aus dem Profilfenster schließt das Fenster, bevor 'go' neu zeichnet.
 document.addEventListener('click',e=>{if(e.target.closest('.pf-grid [data-a=go]'))sheet=''},true);
 
@@ -46,9 +46,9 @@ pfBusy.add(id);set(on);
 const {error}=on?await Cloud.req('/rest/v1/follows',{method:'POST',body:{target:id},prefer:'return=minimal'}):await Cloud.req('/rest/v1/follows?who=eq.'+encodeURIComponent(S.uid)+'&target=eq.'+encodeURIComponent(id),{method:'DELETE',prefer:'return=minimal'});
 pfBusy.delete(id);const bad=error&&!(on&&error.code=='23505');
 // Ein Neuladen kann die Listen inzwischen ersetzt haben, deshalb das Ergebnis immer nachziehen.
-if(Cloud.follow.has(id)!=(bad?!on:on))set(bad?!on:on);if(bad)toast(Cloud.err(error))};
+if(Cloud.follow.has(id)!=(bad?!on:on))set(bad?!on:on);if(bad)toast(Cloud.err(error));else if(on)Cloud.refresh().then(()=>pfSync(id))};
 Actions.profmsg=id=>{if(!Cloud.follow.has(id)||!Cloud.followers.has(id))return pfSync(id);edit='';folks=false;user='';tab='chat';room=id;sheet='';view()};
 Actions.profrep=async(id,b)=>{if(pfDone.has(id)||b.disabled)return;if(pfSure!=id){pfSure=id;b.textContent=t('prof_sure');return}
 pfSure='';b.disabled=true;const {error}=await Cloud.req('/rest/v1/reports',{method:'POST',body:{kind:'profile',target:id},prefer:'return=minimal'}),ok=!error||error.code=='23505';
-if(ok)pfDone.add(id);else toast(Cloud.err(error));
+if(ok)pfDone.add(id);else toast(young(error));
 const x=[...document.querySelectorAll('.pf-rep')].find(y=>y.dataset.i==id);if(x){x.disabled=ok;x.textContent=t(ok?'prof_done':'prof_rep')}};
