@@ -21,7 +21,7 @@ def close(g):
     g.wait_for_timeout(900)
 def shot(g,n): OUT and g.screenshot(path=str(OUT/f'e_{n}.png'))
 def signup(g,n):
-    g.wait_for_selector('#un');g.fill('#un',n);g.check('#c1');g.check('#c2');g.click('#ug');g.wait_for_selector('nav button')
+    g.wait_for_selector('#un');g.fill('#un',n);g.fill('#up','test-passwort');g.check('#c1');g.check('#c2');g.click('#ug');g.wait_for_selector('nav button')
 def upload(g,files,text,btn='[data-a=up]'):
     with g.expect_file_chooser() as c: g.click(btn)
     c.value.set_files(files);g.wait_for_selector('#cap');g.fill('#cap',text);g.click('[data-a=post]')

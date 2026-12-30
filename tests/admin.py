@@ -9,7 +9,7 @@ def ok(n,x,i=''):
 with sync_playwright() as p,Fake() as fake:
     b=p.chromium.launch();P=[]
     for n in ('Lukas_H2r','Mika'):
-        A=fake.phone(b);A.wait_for_selector('#un');A.fill('#un',n);A.check('#c1');A.check('#c2');A.click('#ug');A.wait_for_selector('nav button');P.append(A)
+        A=fake.phone(b);A.wait_for_selector('#un');A.fill('#un',n);A.fill('#up','test-passwort');A.check('#c1');A.check('#c2');A.click('#ug');A.wait_for_selector('nav button');P.append(A)
     A,B=P;fake.sql((pathlib.Path(__file__).parent.parent/'supabase/03_admin.sql').read_text());fake.sql("update public.profiles set created_at=now()-interval '2 days'")
     W=lambda g,ms=900:g.wait_for_timeout(ms);tab=lambda g,i:(g.click(f'nav [data-i={i}]'),W(g,1200))
     with B.expect_file_chooser() as c: B.click('[data-a=up]')

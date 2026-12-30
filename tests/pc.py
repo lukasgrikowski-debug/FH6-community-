@@ -10,7 +10,7 @@ with sync_playwright() as p,Fake() as fake:
     b=p.chromium.launch();prof=tempfile.mkdtemp()
     def pc():
         c=p.chromium.launch_persistent_context(prof,viewport={'width':1366,'height':768},locale='de-DE');fake.attach(c);g=c.new_page();g.goto(F.as_uri());return c,g
-    def join(g,n): g.wait_for_selector('#un');g.fill('#un',n);g.check('#c1');g.check('#c2');g.click('#ug');g.wait_for_selector('nav button')
+    def join(g,n): g.wait_for_selector('#un');g.fill('#un',n);g.fill('#up','test-passwort');g.check('#c1');g.check('#c2');g.click('#ug');g.wait_for_selector('nav button')
     H=fake.phone(b);join(H,'Lukas_H2r');c,g=pc();g.wait_for_selector('#un');g.screenshot(path=D+'/pc_1.png')
     g.click('a[href="datenschutz.html"]');g.wait_for_timeout(400);ok('Datenschutz im Fenster','Welche Daten' in g.inner_text('.pc-doc'));g.click('.pc-x');join(g,'PC_Kollege');ok('Anmeldung am PC',True)
     def up(x,fs):

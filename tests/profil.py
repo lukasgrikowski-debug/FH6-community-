@@ -14,7 +14,7 @@ def wait(g,js,ms=9000):
     return False
 def shot(g,n):g.screenshot(path=str(D/f'{n}.png'))
 def signup(g,n):
-    g.wait_for_selector('#un');g.fill('#un',n);g.check('#c1');g.check('#c2');g.click('#ug');g.wait_for_selector('nav button')
+    g.wait_for_selector('#un');g.fill('#un',n);g.fill('#up','test-passwort');g.check('#c1');g.check('#c2');g.click('#ug');g.wait_for_selector('nav button')
 def up(g,files,text,btn='[data-a=up]'):
     n=g.evaluate('posts.length')
     with g.expect_file_chooser() as c:g.click(btn)

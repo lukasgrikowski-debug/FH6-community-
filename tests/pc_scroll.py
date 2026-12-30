@@ -7,7 +7,7 @@ D=sys.argv[1] if len(sys.argv)>1 else '/tmp';F=pathlib.Path(__file__).resolve().
 def ok(n,x,i=''):
     global bad;bad+=not x;print('ok    ' if x else 'FEHLER',n,'' if x else str(i)[:300])
 with sync_playwright() as p,Fake() as fake:
-    c=p.chromium.launch().new_context(viewport={'width':1920,'height':1080},locale='de-DE');fake.attach(c);g=c.new_page();g.goto(F.as_uri());g.wait_for_selector('#un');g.fill('#un','PC_Test');g.check('#c1');g.check('#c2');g.click('#ug');g.wait_for_selector('nav button');g.click('[data-a=kind][data-i=vid]')
+    c=p.chromium.launch().new_context(viewport={'width':1920,'height':1080},locale='de-DE');fake.attach(c);g=c.new_page();g.goto(F.as_uri());g.wait_for_selector('#un');g.fill('#un','PC_Test');g.fill('#up','test-passwort');g.check('#c1');g.check('#c2');g.click('#ug');g.wait_for_selector('nav button');g.click('[data-a=kind][data-i=vid]')
     for i in range(4):
         with g.expect_file_chooser() as fc: g.click('[data-a=up]')
         fc.value.set_files([fake.mp4(f'{i}.mp4',seconds=3,w=1280 if i!=2 else 720,h=720 if i!=2 else 1280)]);g.wait_for_selector('#cap');g.fill('#cap',f'Clip {i}');g.click('[data-a=post]');g.wait_for_timeout(1800)

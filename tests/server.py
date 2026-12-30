@@ -556,7 +556,7 @@ def selfcheck():
 
         x = fake.phone(br, {'index.html': '<!doctype html><meta http-equiv="Content-Security-Policy" content="img-src \'none\'"><img src="https://boese.example/1.png"><script>fetch("https://boese.example/2").catch(()=>{});nix()</script>'})
         x.wait_for_timeout(200); ok('Fehler, CSP und Fremdes erkannt', (len(x.errors), len(x.csp), x.foreign), (1, 1, ['GET https://boese.example/2'])); fake.pages.remove(x)
-        h = fake.phone(br); h.wait_for_selector('#un'); h.fill('#un', 'Lukas_H2r'); h.check('#c1'); h.check('#c2'); h.click('#ug'); h.wait_for_selector('nav button')
+        h = fake.phone(br); h.wait_for_selector('#un'); h.fill('#un','Lukas_H2r');h.fill('#up','test-passwort'); h.check('#c1'); h.check('#c2'); h.click('#ug'); h.wait_for_selector('nav button')
         ok('echte App meldet sich an', fake.sql("select count(*) from public.profiles where username='Lukas_H2r'"), '1'); ok('echte App sauber', fake.problems(h), [])
         br.close()
     print(f'{N} Prüfungen in {time.time() - t0:.1f}s:', 'ALLES OK' if not bad else f'{bad} FEHLER')
