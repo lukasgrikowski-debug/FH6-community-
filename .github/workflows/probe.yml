@@ -1,0 +1,22 @@
+name: probe
+on: {push: {branches: [probe]}}
+permissions: {contents: write}
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sed -i 's#https://goqatddksjrfcwadyoft.supabase.co#http://10.0.2.2:8099#' android/src/PushJob.java
+          sed -i 's#android:usesCleartextTraffic="false"#android:usesCleartextTraffic="true" android:debuggable="true"#' android/AndroidManifest.xml
+          bash android/build.sh $PWD/k.jks 99 > build.log 2>&1 || true
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: {api-level: 34, arch: x86_64, target: google_apis, script: bash probe.sh}
+        continue-on-error: true
+      - if: always()
+        run: |
+          mkdir -p o; mv build.log *.txt *.png o/ 2>/dev/null || true; cd o; git init -q -b probe-log; git add -A; git -c user.name=b -c user.email=b@b commit -qm log
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" probe-log
