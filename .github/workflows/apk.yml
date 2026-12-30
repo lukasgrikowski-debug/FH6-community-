@@ -2,7 +2,7 @@ name: Test-App (APK) bauen
 on:
   push:
     branches: [main]
-    paths: ['android/**', 'pc/**', '*.html', '*.js', 'js/**', 'app.css', '.github/workflows/apk.yml']
+    paths: ['android/**', 'pc/**', 'web/**', '*.html', '*.js', 'js/**', 'app.css', '.github/workflows/apk.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -24,6 +24,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "test-${{ github.run_number }}" android/out/FH6-Community.apk android/out/FH6-Community-PC.html build.log --latest --title "Test-App ${{ github.run_number }}" --notes "Testversion für Android 8 oder neuer. Profil, Posts und Chats liegen auf dem Server."
+      - name: Web-App für iPhone bauen und veröffentlichen
+        run: |
+          python3 -c 'import PIL' 2>/dev/null || pip install -q --break-system-packages pillow
+          python3 web/build.py
+          cd android/out/web && git init -q -b gh-pages && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "Web-App ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
       - name: Fehlerprotokoll sichern
         if: failure()
         run: |

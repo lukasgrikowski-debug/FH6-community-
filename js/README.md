@@ -32,3 +32,6 @@ Alles aus dem Netz mit `esc()` ausgeben, Profilbilder nur über `okPic()`. IDs n
 ## Admin
 `js/admin.js` und `supabase/03_admin.sql`. Konto und Passwort werden bei jedem Aufruf auf dem Server geprüft. Nie ein Passwort in dieses Repo schreiben. Tests: `supabase/test3.py`, `tests/admin.py`.
 `Admin.kill(what,id)` liefert den Löschen-Knopf für Admins. Konto-Passwort und Anmeldung auf weiteren Geräten: `set_login`, `has_login`, `login_id` in `03_admin.sql`, Oberfläche in `auth.js`, Test `tests/geraete.py`.
+
+## Web-App (iPhone)
+`web/build.py` macht aus der PC-Datei die Seite für GitHub Pages (Zweig `gh-pages`). Test in WebKit: `xvfb-run python3 tests/iphone.py`.
