@@ -92,12 +92,12 @@ public class PushJob extends JobService {
     if (k < 0) return;
     boolean de = !"en".equals(prefs(this).getString("lang", "de"));
     int more = x.optInt("n", 1) - 1;
-    String who = x.optString("by") + (more < 1 ? "" : de ? " und " + more + (more == 1 ? " weiterer" : " weitere") : " and " + more + (more == 1 ? " other" : " others"));
+    String who = x.optString("by") + (more < 1 ? "" : de ? " und " + more + (k == 0 ? " weiteren" : more == 1 ? " weiterer" : " weitere") : " and " + more + (more == 1 ? " other" : " others"));
     String text = who + " " + (de ? (more < 1 ? DE : DE_N) : (more < 1 ? EN : EN_N))[k];
     NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
     nm.createNotificationChannel(new NotificationChannel("neu", de ? "Neuigkeiten" : "Activity", NotificationManager.IMPORTANCE_HIGH));
     PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     nm.notify(100 + k, new Notification.Builder(this, "neu").setSmallIcon(R.drawable.ic_note).setColor(0xFFE0202E)
-        .setContentTitle("FH6 Community").setContentText(text).setContentIntent(open).setAutoCancel(true).build());
+        .setContentTitle(text).setContentIntent(open).setAutoCancel(true).build());
   }
 }

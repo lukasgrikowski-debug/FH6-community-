@@ -35,3 +35,6 @@ Alles aus dem Netz mit `esc()` ausgeben, Profilbilder nur über `okPic()`. IDs n
 
 ## Web-App (iPhone)
 `web/build.py` macht aus der PC-Datei die Seite für GitHub Pages (Zweig `gh-pages`). Test in WebKit: `xvfb-run python3 tests/iphone.py`.
+
+## Benachrichtigungen (Android)
+`android/src/PushJob.java` fragt etwa alle 15 Minuten `push_check`, `js/push.js` ist der Schalter, Server-Teil `supabase/04_push.sql`. Tests: `supabase/test4.py`, `tests/push.py`.
