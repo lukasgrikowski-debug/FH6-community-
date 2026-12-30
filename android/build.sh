@@ -10,7 +10,7 @@ rm -rf out; mkdir -p out/classes out/gen
 "$BT/aapt2" compile --dir res -o out/res.zip
 "$BT/aapt2" link -o out/app.apk -I "$J" --manifest AndroidManifest.xml -A assets --java out/gen \
   --min-sdk-version 26 --target-sdk-version 34 --version-code "$VER" --version-name "0.$VER" --auto-add-overlay out/res.zip
-javac -nowarn -source 8 -target 8 -classpath "$J" -d out/classes src/*.java
+javac -nowarn -source 8 -target 8 -classpath "$J" -encoding UTF-8 -d out/classes src/*.java $(find out/gen -name '*.java')
 "$BT/d8" --release --lib "$J" --min-api 26 --output out $(find out/classes -name '*.class')
 (cd out && zip -q app.apk classes.dex)
 "$BT/zipalign" -f -p 4 out/app.apk out/aligned.apk

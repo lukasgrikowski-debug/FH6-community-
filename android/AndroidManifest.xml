@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="de.fh6community.app">
-  <!-- Nur Internet, für Konto und Profil. -->
+  <!-- Internet für Konto, Posts und Chats. Der Rest ist für die Benachrichtigungen. -->
   <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
   <application android:label="FH6 Community" android:icon="@mipmap/ic_launcher" android:theme="@style/App"
       android:allowBackup="false" android:usesCleartextTraffic="false" android:hardwareAccelerated="true">
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
@@ -12,5 +15,6 @@
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
     </activity>
+    <service android:name=".PushJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
   </application>
 </manifest>

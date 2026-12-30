@@ -1,13 +1,17 @@
 package de.fh6community.app;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.NotificationManager;
 import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.os.Build;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -24,7 +28,7 @@ import java.util.ArrayList;
 public class MainActivity extends Activity {
   private static final String HOST = "app.fh6community.invalid";
   private static final String SERVER = "goqatddksjrfcwadyoft.supabase.co";
-  private static final int PICK = 1;
+  private static final int PICK = 1, ASK = 2;
   /** Schließt ein offenes Fenster oder die Profilseite und meldet, ob es etwas zu schließen gab. */
   private static final String CLOSE_SHEET = "(function(){try{return appBack()}catch(e){}return false})()";
   private FrameLayout root;
@@ -97,7 +101,34 @@ public class MainActivity extends Activity {
       @Override public void onHideCustomView() { closeFull(); }
     });
 
+    web.addJavascriptInterface(new Bridge(), "FHPush");
+    PushJob.plan(this);
     web.loadUrl("https://" + HOST + "/index.html");
+  }
+
+  /** Für js/push.js. In der WebView läuft nur die mitgelieferte Seite. */
+  private class Bridge {
+    @JavascriptInterface public boolean isOn() { return PushJob.prefs(MainActivity.this).getBoolean("on", false) && allowed(); }
+    @JavascriptInterface public String secret() { return PushJob.secret(MainActivity.this); }
+    @JavascriptInterface public void off() { PushJob.prefs(MainActivity.this).edit().putBoolean("on", false).apply(); PushJob.plan(MainActivity.this); }
+    @JavascriptInterface public void ask(String key, String lang) {
+      PushJob.prefs(MainActivity.this).edit().putString("key", key).putString("lang", lang).apply();
+      runOnUiThread(new Runnable() { @Override public void run() {
+        if (!allowed() && Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, ASK);
+        else answer();
+      }});
+    }
+  }
+  private boolean allowed() { return ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).areNotificationsEnabled(); }
+  private void answer() {
+    boolean ok = allowed();
+    PushJob.prefs(this).edit().putBoolean("on", ok).apply();
+    PushJob.plan(this);
+    web.evaluateJavascript("try{Push.answer(" + ok + ")}catch(e){}", null);
+  }
+  @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+    super.onRequestPermissionsResult(code, names, results);
+    if (code == ASK) answer();
   }
 
   private static ViewGroup.LayoutParams fill() {
@@ -137,6 +168,6 @@ public class MainActivity extends Activity {
       }
     });
   }
-  @Override protected void onPause() { super.onPause(); web.onPause(); }
-  @Override protected void onResume() { super.onResume(); web.onResume(); }
+  @Override protected void onPause() { super.onPause(); PushJob.visible = false; web.onPause(); }
+  @Override protected void onResume() { super.onResume(); PushJob.visible = true; web.onResume(); }
 }
