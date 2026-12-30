@@ -1,0 +1,8 @@
+                android.title=String (FH6 Community)
+                android.text=String (Tarek hat dir geschrieben)
+                android.title=String (FH6 Community)
+                android.text=String (Mika und 2 weitere gefällt dein Post)
+                android.title=String (Serial console enabled)
+                android.text=String (Performance is impacted. To disable, check bootloader.)
+                android.title=String (Configure AT Translated Set 2 keyboard)
+                android.text=String (Tap to select language and layout)

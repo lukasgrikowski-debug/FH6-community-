@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map><boolean name="on" value="true" /><string name="key">schluessel</string><string name="lang">de</string></map>

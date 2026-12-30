@@ -1,0 +1,7 @@
+Running job [FORCED]
+App sichtbar: 0
+Running job [FORCED]
+im Hintergrund: 1
+pid: 
+Running job [FORCED]
+App beendet: 2

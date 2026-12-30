@@ -1,0 +1,2 @@
+/rest/v1/rpc/push_check schluessel 77
+/rest/v1/rpc/push_check schluessel 77
